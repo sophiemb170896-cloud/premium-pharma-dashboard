@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Premium Pharma</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="pp">
+
+<!-- ============ ACCESO ============ -->
+<section id="v_login" class="card acceso" hidden>
+  <div class="kicker oscuro">Premium Pharma S.A.C.</div>
+  <h1 class="titulo-acceso">Dashboard de gastos y resultados</h1>
+
+  <form id="f_login" class="form" autocomplete="on">
+    <label>Correo<input type="email" name="email" required autocomplete="username"></label>
+    <label>Contrase&ntilde;a<input type="password" name="password" required minlength="8" autocomplete="current-password"></label>
+    <button type="submit" class="btn primario">Ingresar</button>
+    <div class="enlaces">
+      <button type="button" class="link" data-ir="f_registro">Crear cuenta</button>
+      <button type="button" class="link" data-ir="f_olvido">Olvid&eacute; mi contrase&ntilde;a</button>
+    </div>
+  </form>
+
+  <form id="f_registro" class="form" hidden>
+    <label>Nombre<input type="text" name="nombre" required maxlength="120" autocomplete="name"></label>
+    <label>Correo<input type="email" name="email" required autocomplete="username"></label>
+    <label>Contrase&ntilde;a (m&iacute;nimo 8 caracteres)<input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
+    <label>Repita la contrase&ntilde;a<input type="password" name="password2" required minlength="8" autocomplete="new-password"></label>
+    <button type="submit" class="btn primario">Crear cuenta</button>
+    <p class="ayuda">Las cuentas nuevas quedan pendientes hasta que un administrador las apruebe.</p>
+    <div class="enlaces"><button type="button" class="link" data-ir="f_login">Ya tengo cuenta</button></div>
+  </form>
+
+  <form id="f_olvido" class="form" hidden>
+    <label>Correo<input type="email" name="email" required autocomplete="username"></label>
+    <button type="submit" class="btn primario">Enviar enlace para cambiar contrase&ntilde;a</button>
+    <div class="enlaces"><button type="button" class="link" data-ir="f_login">Volver</button></div>
+  </form>
+
+  <form id="f_nueva_clave" class="form" hidden>
+    <label>Nueva contrase&ntilde;a<input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
+    <label>Repita la contrase&ntilde;a<input type="password" name="password2" required minlength="8" autocomplete="new-password"></label>
+    <button type="submit" class="btn primario">Guardar contrase&ntilde;a</button>
+  </form>
+
+  <p id="msg_login" class="msg" role="status"></p>
+</section>
+
+<section id="v_pendiente" class="card acceso" hidden>
+  <h1 class="titulo-acceso">Cuenta pendiente de aprobaci&oacute;n</h1>
+  <p>Su cuenta (<b id="pend_email"></b>) fue creada. Un administrador debe asignarle un rol para que pueda ver el dashboard.</p>
+  <button type="button" class="btn" data-salir>Cerrar sesi&oacute;n</button>
+</section>
+
+<!-- ============ APLICACI&Oacute;N ============ -->
+<div id="v_app" hidden>
+<header>
+  <div class="barra">
+    <div class="kicker">&#9642; <span id="h_empresa">Premium Pharma S.A.C.</span> &mdash; <span id="h_periodo"></span></div>
+    <div class="usuario"><span id="u_email"></span> &middot; <span id="u_rol" class="rol"></span> <button type="button" class="link claro" data-salir>Salir</button></div>
+  </div>
+  <h1 id="h_titulo">Gastos por centro de costos y resultados</h1>
+  <p id="resumen"></p>
+  <nav class="tabs" id="tabs">
+    <button type="button" data-tab="dash" aria-selected="true">Dashboard</button>
+    <button type="button" data-tab="admin" data-min="editor">Administrar datos</button>
+    <button type="button" data-tab="usuarios" data-min="admin">Usuarios</button>
+    <button type="button" data-tab="auditoria" data-min="admin">Historial de cambios</button>
+  </nav>
+</header>
+
+<div id="aviso" class="aviso" role="alert" hidden></div>
+
+<!-- ---------- DASHBOARD ---------- -->
+<main id="t_dash" class="vista">
+  <section class="card">
+    <div class="row">
+      <span class="lab">Empresa y a&ntilde;o</span>
+      <select id="sel_empresa" aria-label="Empresa"></select>
+      <select id="sel_anio" aria-label="A&ntilde;o"></select>
+    </div>
+    <div class="row" id="chips_meses"><span class="lab">Meses (puede marcar varios)</span></div>
+    <div class="row" id="chips_centros"><span class="lab">Centro de costos (puede marcar varios)</span></div>
+  </section>
+
+  <section class="kpis">
+    <div class="card"><div class="k">Gasto de los centros elegidos</div><div class="val" id="k_gasto"></div><div class="sub"><span id="k_pct"></span> de los ingresos</div></div>
+    <div class="card"><div class="k">Ingresos brutos</div><div class="val" id="k_ing"></div><div class="sub">Toda la empresa</div></div>
+    <div class="card"><div class="k">Utilidad bruta</div><div class="val" id="k_ub"></div><div class="sub">Margen <span id="k_mb"></span></div></div>
+    <div class="card"><div class="k">Utilidad operativa</div><div class="val" id="k_uo"></div><div class="sub">Margen <span id="k_mo"></span></div></div>
+    <div class="card"><div class="k">Utilidad neta (antes de impuestos)</div><div class="val" id="k_un"></div><div class="sub">Margen <span id="k_mn"></span></div></div>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <h2>Gasto por mes de los centros elegidos</h2>
+      <div class="legend"><span><span class="sw" style="background:#8ed4e3"></span>Administrativos</span><span><span class="sw" style="background:#1f7cb7"></span>Venta</span></div>
+      <div class="chart" id="g_mes"></div>
+    </div>
+    <div class="card">
+      <h2>Gasto por centro de costos en los meses elegidos</h2>
+      <div class="legend"><span>Clic en una barra para filtrar ese centro</span></div>
+      <div class="chart" id="g_centro"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Ingresos y utilidad operativa por mes (toda la empresa)</h2>
+    <div class="legend"><span><span class="sw" style="background:#0d3a56"></span>Ingresos</span><span><span class="sw" style="background:#26a1c2"></span>Utilidad operativa</span><span><span class="sw" style="background:#bd2f2a"></span>P&eacute;rdida operativa</span></div>
+    <div class="chart" id="g_res"></div>
+  </section>
+
+  <section class="card">
+    <h2>Detalle por centro de costos y mes (S/)</h2>
+    <div class="scroll"><table id="matriz"></table></div>
+  </section>
+
+  <details>
+    <summary>C&oacute;mo se calcula y qu&eacute; revisar en los datos</summary>
+    <p>El filtro de centro de costos cambia los gastos. Ingresos y utilidades son siempre de toda la empresa en los meses elegidos, porque los ingresos no se reparten por centro.</p>
+    <p>Gasto = gastos administrativos y de venta por centro. No incluye costo de ventas ni gastos financieros.</p>
+    <p>La base calcula las utilidades: utilidad bruta = ingresos &minus; costo de ventas; utilidad operativa = utilidad bruta &minus; gastos de los centros; utilidad antes de impuestos = utilidad operativa + otros ingresos y gastos (financieros y no operativos).</p>
+    <p id="notas_periodos"></p>
+  </details>
+</main>
+
+<!-- ---------- ADMINISTRAR ---------- -->
+<main id="t_admin" class="vista" hidden>
+  <nav class="subtabs" id="subtabs">
+    <button type="button" data-sub="gastos" aria-selected="true">Gastos por centro</button>
+    <button type="button" data-sub="resultados">Resultados mensuales</button>
+    <button type="button" data-sub="periodos">Periodos</button>
+    <button type="button" data-sub="centros" data-min="admin">Centros de costos</button>
+    <button type="button" data-sub="empresas" data-min="admin">Empresas</button>
+  </nav>
+
+  <section id="s_gastos" class="card sub">
+    <h2>Gastos por centro de costos</h2>
+    <div class="row">
+      <label class="inline">Periodo <select id="g_periodo"></select></label>
+      <span id="g_estado" class="pill"></span>
+    </div>
+    <p class="ayuda">Escriba el importe en soles (hasta 2 decimales). Deje la celda vac&iacute;a y guarde para borrar ese registro. Solo se guardan las filas que cambi&oacute;.</p>
+    <div class="scroll"><table id="tb_gastos" class="editable"></table></div>
+    <div class="acciones">
+      <span id="g_total" class="total-linea"></span>
+      <button type="button" class="btn" id="g_deshacer">Deshacer cambios</button>
+      <button type="button" class="btn primario" id="g_guardar">Guardar cambios</button>
+    </div>
+  </section>
+
+  <section id="s_resultados" class="card sub" hidden>
+    <h2>Resultados mensuales (toda la empresa)</h2>
+    <p class="ayuda">Ingresos, costo de ventas, otros ingresos y gastos no operativos (negativo = gasto) e impuesto. Las utilidades se calculan solas.</p>
+    <div class="scroll"><table id="tb_resultados"></table></div>
+  </section>
+
+  <section id="s_periodos" class="card sub" hidden>
+    <h2>Periodos</h2>
+    <p class="ayuda">Un periodo cerrado no admite cambios en sus gastos ni resultados. Solo un administrador cierra, reabre o elimina periodos.</p>
+    <div class="acciones izq"><button type="button" class="btn primario" id="p_nuevo">Nuevo periodo</button></div>
+    <div class="scroll"><table id="tb_periodos"></table></div>
+  </section>
+
+  <section id="s_centros" class="card sub" hidden>
+    <h2>Centros de costos</h2>
+    <p class="ayuda">Un centro con gastos registrados no se puede eliminar: desact&iacute;velo para que no acepte gastos nuevos.</p>
+    <div class="acciones izq"><button type="button" class="btn primario" id="c_nuevo">Nuevo centro de costos</button></div>
+    <div class="scroll"><table id="tb_centros"></table></div>
+  </section>
+
+  <section id="s_empresas" class="card sub" hidden>
+    <h2>Empresas</h2>
+    <div class="acciones izq"><button type="button" class="btn primario" id="e_nueva">Nueva empresa</button></div>
+    <div class="scroll"><table id="tb_empresas"></table></div>
+  </section>
+</main>
+
+<!-- ---------- USUARIOS ---------- -->
+<main id="t_usuarios" class="vista" hidden>
+  <section class="card">
+    <h2>Usuarios y roles</h2>
+    <p class="ayuda"><b>Pendiente</b>: sin acceso. <b>Lector</b>: ve el dashboard. <b>Editor</b>: adem&aacute;s registra y corrige gastos, resultados y periodos abiertos. <b>Administrador</b>: adem&aacute;s gestiona centros, empresas, usuarios, cierre de periodos e historial.</p>
+    <div class="scroll"><table id="tb_usuarios"></table></div>
+  </section>
+</main>
+
+<!-- ---------- AUDITOR&Iacute;A ---------- -->
+<main id="t_auditoria" class="vista" hidden>
+  <section class="card">
+    <h2>Historial de cambios</h2>
+    <div class="row">
+      <label class="inline">Tabla
+        <select id="a_tabla">
+          <option value="">Todas</option>
+          <option value="gastos_centro">Gastos por centro</option>
+          <option value="resultados_mensuales">Resultados mensuales</option>
+          <option value="periodos">Periodos</option>
+          <option value="centros_costo">Centros de costos</option>
+          <option value="empresas">Empresas</option>
+          <option value="perfiles">Usuarios</option>
+        </select>
+      </label>
+      <span class="ayuda">&Uacute;ltimos 300 cambios</span>
+    </div>
+    <div class="scroll"><table id="tb_auditoria"></table></div>
+  </section>
+</main>
+
+<footer>PREMIUM PHARMA &nbsp;|&nbsp; Datos en Supabase. Carga inicial: ANALISIS HISTORICO PP.xlsx, hoja Indicadores Mensuales, enero a octubre 2026</footer>
+</div>
+
+</div>
+
+<!-- Formulario gen&eacute;rico -->
+<dialog id="dlg">
+  <form method="dialog" id="dlg_form" class="form" novalidate>
+    <h2 id="dlg_titulo"></h2>
+    <div id="dlg_campos"></div>
+    <p id="dlg_error" class="msg error" role="alert"></p>
+    <div class="acciones">
+      <button type="button" class="btn" id="dlg_cancelar">Cancelar</button>
+      <button type="submit" class="btn primario" id="dlg_ok">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

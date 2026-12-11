@@ -1,0 +1,16 @@
+services:
+  - type: web
+    runtime: static
+    name: premium-pharma-dashboard
+    buildCommand: echo "Sitio estatico sin compilacion"
+    staticPublishPath: ./public
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin

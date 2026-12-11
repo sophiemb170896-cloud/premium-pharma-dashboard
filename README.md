@@ -1,0 +1,73 @@
+# Dashboard Premium Pharma
+
+Dashboard de gastos por centro de costos y resultados mensuales, con datos en **Supabase** (PostgreSQL) y publicado como sitio estático en **Render**.
+
+## Estructura
+
+```
+public/                 Sitio web (lo que publica Render)
+  index.html
+  css/styles.css
+  js/config.js          URL y clave pública de Supabase
+  js/app.js             Login, dashboard y administración de datos
+supabase/migrations/    Esquema, seguridad y carga inicial (en orden)
+render.yaml             Configuración del sitio estático en Render
+```
+
+## Base de datos
+
+| Tabla | Contenido | Relaciones |
+|---|---|---|
+| `empresas` | Razón social, nombre corto, RUC | — |
+| `periodos` | Año, mes, estado (abierto/cerrado), preliminar, nota | `empresa_id → empresas` (único por empresa+año+mes) |
+| `grupos_gasto` | Administrativo (ADM), Venta (VTA) | — |
+| `centros_costo` | Cuenta de 6 dígitos, nombre, activo | `empresa_id → empresas`, `grupo_id → grupos_gasto` |
+| `gastos_centro` | Importe mensual por centro | `periodo_id → periodos`, `centro_costo_id → centros_costo` (único por periodo+centro) |
+| `resultados_mensuales` | Ingresos, costo de ventas, otros ingresos/gastos, impuesto | `periodo_id → periodos` (1 a 1) |
+| `perfiles` | Rol de cada usuario | `id → auth.users` |
+| `auditoria` | Historial de altas, cambios y bajas con valores antes/después | — |
+
+Vistas: `v_gastos_centro` y `v_resultados_mensuales`. Las utilidades no se guardan, se calculan:
+
+- utilidad bruta = ingresos − costo de ventas
+- utilidad operativa = utilidad bruta − gastos de los centros
+- utilidad antes de impuestos = utilidad operativa + otros ingresos y gastos
+- utilidad neta = utilidad antes de impuestos − impuesto
+
+## Roles y controles
+
+| Rol | Puede |
+|---|---|
+| Pendiente | Nada (cuenta recién creada) |
+| Lector | Ver el dashboard |
+| Editor | Además: registrar/editar/eliminar gastos y resultados de periodos abiertos; crear periodos |
+| Administrador | Además: centros, empresas, usuarios, cerrar/reabrir/eliminar periodos, ver el historial |
+
+Controles en la base de datos (aplican aunque se use la API directamente):
+
+- Row Level Security en todas las tablas; los anónimos no ven nada.
+- Un periodo cerrado no admite cambios en sus gastos ni resultados.
+- Importes no negativos, cuenta de 6 dígitos, RUC de 11 dígitos, sin duplicados de periodo/centro.
+- No se borra un centro, periodo o empresa con datos relacionados (el centro se desactiva).
+- Un centro inactivo no acepta gastos nuevos; centro y periodo deben ser de la misma empresa.
+- Siempre queda al menos un administrador; solo el administrador cambia roles.
+- Cada cambio queda en `auditoria` con usuario, fecha y valores anterior y nuevo.
+
+El **primer usuario** que se registra queda como administrador; los siguientes quedan pendientes hasta que el administrador les asigne un rol.
+
+## Desarrollo local
+
+```
+python -m http.server 5173 --directory public
+```
+
+Abrir http://localhost:5173.
+
+## Notas de los datos iniciales (2026)
+
+Fuente: `ANALISIS HISTORICO PP.xlsx`, hoja Indicadores Mensuales, enero a octubre 2026.
+
+- `otros_ingresos_gastos` = utilidad antes de impuestos del Excel − utilidad operativa, para reproducir el Excel al céntimo.
+- Abril: en el Excel esa línea no cuadra con sus componentes (≈ S/ 600); se respeta la línea del Excel.
+- Febrero: las cuentas de costo repiten las de enero; costo = ingresos − utilidad bruta.
+- Octubre: preliminar.
