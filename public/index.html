@@ -56,48 +56,152 @@
 </section>
 
 <!-- ============ APLICACI&Oacute;N ============ -->
-<div id="v_app" hidden>
-<header>
-  <div class="barra">
-    <div class="kicker">&#9642; <span id="h_empresa">Premium Pharma S.A.C.</span> &mdash; <span id="h_periodo"></span></div>
-    <div class="usuario"><span id="u_email"></span> &middot; <span id="u_rol" class="rol"></span> <button type="button" class="link claro" data-salir>Salir</button></div>
-  </div>
-  <h1 id="h_titulo">Gastos por centro de costos y resultados</h1>
-  <p id="resumen"></p>
-  <nav class="tabs" id="tabs">
-    <button type="button" data-tab="dash" aria-selected="true">Dashboard</button>
-    <button type="button" data-tab="admin" data-min="editor">Administrar datos</button>
-    <button type="button" data-tab="usuarios" data-min="admin">Usuarios</button>
-    <button type="button" data-tab="auditoria" data-min="admin">Historial de cambios</button>
+<div id="v_app" class="app" hidden>
+<aside class="side">
+  <div class="logo"><span class="logo-m" aria-hidden="true"></span><span>Premium<br>Pharma</span></div>
+  <nav id="tabs" class="nav">
+    <button type="button" data-tab="resumen" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Resumen Financiero</span></button>
+    <button type="button" data-tab="ventas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Ventas</span></button>
+    <button type="button" data-tab="rentabilidad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5"/></svg><span>Rentabilidad</span></button>
+    <button type="button" data-tab="flujo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg><span>Flujo de Caja</span></button>
+    <button type="button" data-tab="cxc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg><span>Cuentas por Cobrar</span></button>
+    <button type="button" data-tab="cxp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18M7 15h4"/></svg><span>Cuentas por Pagar</span></button>
+    <div class="nav-sep" data-min="editor"></div>
+    <button type="button" data-tab="admin" data-min="editor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Administrar datos</span></button>
+    <button type="button" data-tab="usuarios" data-min="admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM17 11a3 3 0 1 0 0-6M3 20a6 6 0 0 1 12 0M15 14a6 6 0 0 1 6 6"/></svg><span>Usuarios</span></button>
+    <button type="button" data-tab="auditoria" data-min="admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3"/></svg><span>Historial de cambios</span></button>
   </nav>
+  <div class="side-user"><div id="u_email"></div><span id="u_rol" class="rol"></span><button type="button" class="link" data-salir>Cerrar sesi&oacute;n</button></div>
+</aside>
+
+<div class="main">
+<header class="top">
+  <div>
+    <h1 id="h_titulo">Dashboard Financiero - Premium Pharma</h1>
+    <p id="h_sub" class="h-sub">Desempe&ntilde;o financiero y operativo de la compa&ntilde;&iacute;a</p>
+  </div>
+  <div class="filtros">
+    <label id="f_empresa">Empresa<select id="sel_empresa"></select></label>
+    <label id="f_mes">Mes<select id="sel_mes"></select></label>
+    <label>A&ntilde;o<select id="sel_anio"></select></label>
+    <div class="actualizado"><span>&Uacute;ltima actualizaci&oacute;n:</span><b id="h_actualizado">&mdash;</b></div>
+    <button type="button" class="icono" id="b_recargar" title="Volver a cargar los datos" aria-label="Volver a cargar los datos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+  </div>
 </header>
 
 <div id="aviso" class="aviso" role="alert" hidden></div>
+<div id="aviso_prelim" class="aviso suave" role="note" hidden></div>
 
-<!-- ---------- DASHBOARD ---------- -->
-<main id="t_dash" class="vista">
-  <section class="card">
-    <div class="row">
-      <span class="lab">Empresa y a&ntilde;o</span>
-      <select id="sel_empresa" aria-label="Empresa"></select>
-      <select id="sel_anio" aria-label="A&ntilde;o"></select>
+<!-- ---------- RESUMEN FINANCIERO ---------- -->
+<main id="t_resumen" class="vista">
+  <section class="kpis">
+    <div class="kpi"><div class="kpi-t"><span class="kpi-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7"/></svg></span>Ventas Netas</div><div class="kpi-v" id="k_ventas"></div><div class="kpi-d" id="d_ventas"></div><div class="kpi-s">vs. mes anterior</div></div>
+    <div class="kpi"><div class="kpi-t"><span class="kpi-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5"/></svg></span>Utilidad Bruta</div><div class="kpi-v" id="k_ub"></div><div class="kpi-d" id="d_ub"></div><div class="kpi-s">vs. mes anterior</div></div>
+    <div class="kpi"><div class="kpi-t"><span class="kpi-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12M9 20V8M14 20v-5M19 20V4"/></svg></span>EBITDA</div><div class="kpi-v" id="k_ebitda"></div><div class="kpi-d" id="d_ebitda"></div><div class="kpi-s">vs. mes anterior</div></div>
+    <div class="kpi"><div class="kpi-t"><span class="kpi-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5"/></svg></span>Flujo de Caja</div><div class="kpi-v" id="k_flujo"></div><div class="kpi-d" id="d_flujo"></div><div class="kpi-s">vs. mes anterior</div></div>
+    <div class="kpi"><div class="kpi-t"><span class="kpi-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg></span>Cuentas por Cobrar</div><div class="kpi-v" id="k_cxc"></div><div class="kpi-d" id="d_cxc"></div><div class="kpi-s">vs. mes anterior</div></div>
+    <div class="kpi"><div class="kpi-t"><span class="kpi-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18M7 15h4"/></svg></span>Cuentas por Pagar</div><div class="kpi-v" id="k_cxp"></div><div class="kpi-d" id="d_cxp"></div><div class="kpi-s">vs. mes anterior</div></div>
+    <div class="kpi"><div class="kpi-t"><span class="kpi-i pct">%</span>Margen Neto</div><div class="kpi-v" id="k_mn"></div><div class="kpi-d" id="d_mn"></div><div class="kpi-s">vs. mes anterior</div></div>
+  </section>
+
+  <section class="fila3">
+    <div class="card">
+      <h2>Ingresos vs. Gastos Mensuales</h2>
+      <p class="sub-g">&Uacute;ltimos 12 meses (S/ miles)</p>
+      <div class="chart" id="g_ing_gas"></div>
+      <div class="legend centro"><span><span class="ln" style="background:#1565c0"></span>Ingresos (ventas netas)</span><span><span class="ln" style="background:#2e9e4f"></span>Gastos (costo + operativos)</span></div>
     </div>
+    <div class="card">
+      <h2>Ventas por Producto</h2>
+      <p class="sub-g" id="sg_prod"></p>
+      <div class="chart" id="g_prod"></div>
+    </div>
+    <div class="card">
+      <h2>Participaci&oacute;n por Tipo de Cliente</h2>
+      <p class="sub-g" id="sg_cli"></p>
+      <div class="dona" id="g_cli"></div>
+    </div>
+  </section>
+
+  <section class="fila3">
+    <div class="card">
+      <h2>Flujo de Caja</h2>
+      <p class="sub-g">Evoluci&oacute;n mensual (S/ miles)</p>
+      <div class="chart" id="g_flujo"></div>
+      <div class="legend centro">
+        <span><span class="sw" style="background:#1a3d8f"></span>Operativo</span>
+        <span><span class="sw" style="background:#7cb8f0"></span>Inversi&oacute;n</span>
+        <span><span class="sw" style="background:#a5d6a7"></span>Financiamiento</span>
+        <span><span class="ln" style="background:#2e9e4f"></span>Flujo neto</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Antig&uuml;edad de Cuentas por Cobrar</h2>
+      <p class="sub-g" id="sg_aging"></p>
+      <table class="aging" id="tb_aging"></table>
+    </div>
+    <div class="card resumen-per">
+      <h2 class="con-icono">Resumen del Periodo <span id="rp_mes"></span></h2>
+      <ul id="rp_lista"></ul>
+    </div>
+  </section>
+
+  <details>
+    <summary>De d&oacute;nde sale cada cifra</summary>
+    <p><b>Ventas netas</b>, gr&aacute;ficos de producto y tipo de cliente: cubo de ventas de TSI (facturas, boletas y notas de d&eacute;bito menos notas de cr&eacute;dito, sin IGV). Puede diferir de los ingresos contables por fechas de registro y descuentos.</p>
+    <p><b>Utilidad bruta, EBITDA y margen neto</b>: contabilidad de TSI. EBITDA = utilidad operativa + depreciaci&oacute;n y amortizaci&oacute;n (cuentas 68). Margen neto = utilidad neta / ingresos contables.</p>
+    <p><b>Flujo de caja</b>: movimientos de caja y bancos (cuenta 10). Inversi&oacute;n = asientos contra activos fijos e intangibles (30-35); financiamiento = pr&eacute;stamos, relacionadas y capital (45, 47, 50, 52, 59); el resto es operativo.</p>
+    <p><b>Cuentas por cobrar y por pagar</b>: documentos pendientes al cierre del mes (cubos de cobranza y pagos de TSI), incluye anticipos y notas de cr&eacute;dito.</p>
+  </details>
+</main>
+
+<!-- ---------- VENTAS ---------- -->
+<main id="t_ventas" class="vista" hidden>
+  <section class="card">
+    <h2>Ventas netas por mes</h2>
+    <p class="sub-g" id="sg_vmes"></p>
+    <div class="chart" id="g_vmes"></div>
+  </section>
+  <section class="card">
+    <h2>Ventas por producto (S/)</h2>
+    <div class="scroll"><table id="tb_v_prod"></table></div>
+  </section>
+  <section class="card">
+    <h2>Ventas por tipo de cliente (S/)</h2>
+    <div class="scroll"><table id="tb_v_cli"></table></div>
+  </section>
+  <section class="card">
+    <h2>Unidades vendidas por producto</h2>
+    <div class="scroll"><table id="tb_v_uni"></table></div>
+  </section>
+</main>
+
+<!-- ---------- RENTABILIDAD (gastos por centro) ---------- -->
+<main id="t_rentabilidad" class="vista" hidden>
+  <section class="card">
+    <h2>Estado de resultados (S/)</h2>
+    <p class="sub-g">Contabilidad de TSI, por mes</p>
+    <div class="scroll"><table id="tb_eerr"></table></div>
+  </section>
+
+  <section class="card">
+    <p id="resumen" class="resumen-txt"></p>
     <div class="row" id="chips_meses"><span class="lab">Meses (puede marcar varios)</span></div>
     <div class="row" id="chips_centros"><span class="lab">Centro de costos (puede marcar varios)</span></div>
   </section>
 
-  <section class="kpis">
+  <section class="kpis chicos">
     <div class="card"><div class="k">Gasto de los centros elegidos</div><div class="val" id="k_gasto"></div><div class="sub"><span id="k_pct"></span> de los ingresos</div></div>
-    <div class="card"><div class="k">Ingresos brutos</div><div class="val" id="k_ing"></div><div class="sub">Toda la empresa</div></div>
-    <div class="card"><div class="k">Utilidad bruta</div><div class="val" id="k_ub"></div><div class="sub">Margen <span id="k_mb"></span></div></div>
+    <div class="card"><div class="k">Ingresos contables</div><div class="val" id="k_ing"></div><div class="sub">Toda la empresa</div></div>
+    <div class="card"><div class="k">Utilidad bruta</div><div class="val" id="k_ub2"></div><div class="sub">Margen <span id="k_mb"></span></div></div>
     <div class="card"><div class="k">Utilidad operativa</div><div class="val" id="k_uo"></div><div class="sub">Margen <span id="k_mo"></span></div></div>
-    <div class="card"><div class="k">Utilidad neta (antes de impuestos)</div><div class="val" id="k_un"></div><div class="sub">Margen <span id="k_mn"></span></div></div>
+    <div class="card"><div class="k">Utilidad antes de impuestos</div><div class="val" id="k_un"></div><div class="sub">Margen <span id="k_mn2"></span></div></div>
   </section>
 
   <section class="grid">
     <div class="card">
       <h2>Gasto por mes de los centros elegidos</h2>
-      <div class="legend"><span><span class="sw" style="background:#8ed4e3"></span>Administrativos</span><span><span class="sw" style="background:#1f7cb7"></span>Venta</span></div>
+      <div class="legend"><span><span class="sw" style="background:#7cb8f0"></span>Administrativos</span><span><span class="sw" style="background:#1565c0"></span>Venta</span></div>
       <div class="chart" id="g_mes"></div>
     </div>
     <div class="card">
@@ -108,8 +212,8 @@
   </section>
 
   <section class="card">
-    <h2>Ingresos y utilidad operativa por mes (toda la empresa)</h2>
-    <div class="legend"><span><span class="sw" style="background:#0d3a56"></span>Ingresos</span><span><span class="sw" style="background:#26a1c2"></span>Utilidad operativa</span><span><span class="sw" style="background:#bd2f2a"></span>P&eacute;rdida operativa</span></div>
+    <h2>Ingresos y utilidad operativa por mes</h2>
+    <div class="legend"><span><span class="sw" style="background:#1a3d8f"></span>Ingresos</span><span><span class="sw" style="background:#2e9e4f"></span>Utilidad operativa</span><span><span class="sw" style="background:#c62828"></span>P&eacute;rdida operativa</span></div>
     <div class="chart" id="g_res"></div>
   </section>
 
@@ -117,14 +221,63 @@
     <h2>Detalle por centro de costos y mes (S/)</h2>
     <div class="scroll"><table id="matriz"></table></div>
   </section>
+  <p id="notas_periodos" class="ayuda"></p>
+</main>
 
-  <details>
-    <summary>C&oacute;mo se calcula y qu&eacute; revisar en los datos</summary>
-    <p>El filtro de centro de costos cambia los gastos. Ingresos y utilidades son siempre de toda la empresa en los meses elegidos, porque los ingresos no se reparten por centro.</p>
-    <p>Gasto = gastos administrativos y de venta por centro. No incluye costo de ventas ni gastos financieros.</p>
-    <p>La base calcula las utilidades: utilidad bruta = ingresos &minus; costo de ventas; utilidad operativa = utilidad bruta &minus; gastos de los centros; utilidad antes de impuestos = utilidad operativa + otros ingresos y gastos (financieros y no operativos).</p>
-    <p id="notas_periodos"></p>
-  </details>
+<!-- ---------- FLUJO DE CAJA ---------- -->
+<main id="t_flujo" class="vista" hidden>
+  <section class="card">
+    <h2>Flujo de caja por mes</h2>
+    <p class="sub-g" id="sg_flujo2"></p>
+    <div class="chart" id="g_flujo2"></div>
+    <div class="legend centro">
+      <span><span class="sw" style="background:#1a3d8f"></span>Operativo</span>
+      <span><span class="sw" style="background:#7cb8f0"></span>Inversi&oacute;n</span>
+      <span><span class="sw" style="background:#a5d6a7"></span>Financiamiento</span>
+      <span><span class="ln" style="background:#2e9e4f"></span>Flujo neto</span>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Detalle (S/)</h2>
+    <div class="scroll"><table id="tb_flujo"></table></div>
+  </section>
+</main>
+
+<!-- ---------- CUENTAS POR COBRAR / PAGAR ---------- -->
+<main id="t_cxc" class="vista" hidden>
+  <section class="grid">
+    <div class="card">
+      <h2>Antig&uuml;edad al cierre del mes</h2>
+      <p class="sub-g" id="sg_cxc"></p>
+      <table class="aging" id="tb_cxc_aging"></table>
+    </div>
+    <div class="card">
+      <h2>Saldo por cobrar por mes</h2>
+      <div class="chart" id="g_cxc"></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Evoluci&oacute;n por antig&uuml;edad (S/)</h2>
+    <div class="scroll"><table id="tb_cxc"></table></div>
+  </section>
+</main>
+
+<main id="t_cxp" class="vista" hidden>
+  <section class="grid">
+    <div class="card">
+      <h2>Antig&uuml;edad al cierre del mes</h2>
+      <p class="sub-g" id="sg_cxp"></p>
+      <table class="aging" id="tb_cxp_aging"></table>
+    </div>
+    <div class="card">
+      <h2>Saldo por pagar por mes</h2>
+      <div class="chart" id="g_cxp"></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Evoluci&oacute;n por antig&uuml;edad (S/)</h2>
+    <div class="scroll"><table id="tb_cxp"></table></div>
+  </section>
 </main>
 
 <!-- ---------- ADMINISTRAR ---------- -->
@@ -140,7 +293,7 @@
 
   <section id="s_tsi" class="card sub">
     <h2>Importar desde TSI</h2>
-    <p class="ayuda">Trae del ERP TSI (reporte "Cubo de contabilidad") los ingresos, el costo de ventas, los otros ingresos y gastos, y el gasto de cada cuenta 92, 94 y 95. La cuenta 95 del libro 79 (costo de ventas de mercadería) se suma al costo de ventas, igual que en el Excel. Los periodos cerrados no se modifican. Además se actualiza solo cada día a las 6:00 a.m.</p>
+    <p class="ayuda">Trae del ERP TSI la contabilidad (ingresos, costo de ventas, gastos por cuenta 92, 94 y 95, caja y bancos), las ventas por producto y tipo de cliente, y los documentos por cobrar y por pagar. La cuenta 95 del libro 79 (costo de ventas de mercader&iacute;a) se suma al costo de ventas, igual que en el Excel. Los periodos cerrados no se modifican. Adem&aacute;s se actualiza solo cada d&iacute;a a las 6:00 a.m.</p>
     <div class="acciones izq">
       <button type="button" class="btn" id="tsi_previa">Vista previa (no guarda)</button>
       <button type="button" class="btn primario" id="tsi_importar">Actualizar desde TSI</button>
@@ -224,7 +377,8 @@
   </section>
 </main>
 
-<footer>PREMIUM PHARMA &nbsp;|&nbsp; Datos en Supabase. Carga inicial: ANALISIS HISTORICO PP.xlsx, hoja Indicadores Mensuales, enero a octubre 2026</footer>
+<footer>PREMIUM PHARMA &nbsp;|&nbsp; Cifras en soles (S/). Fuente: ERP TSI, actualizado cada d&iacute;a a las 6:00 a.m.</footer>
+</div>
 </div>
 
 </div>
