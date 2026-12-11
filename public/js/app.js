@@ -244,7 +244,20 @@ async function cargarReclamos() {
   st.reclamos = d || [];
 }
 
+// Modo reclamos: no se descargan ni se muestran las cifras financieras
+const MODO_KEY = 'pp_modo_reclamos';
+const modoReclamos = () => localStorage.getItem(MODO_KEY) === '1';
+function aplicarModo() {
+  const on = modoReclamos();
+  document.body.classList.toggle('modo-reclamos', on);
+  $('b_modo').setAttribute('aria-pressed', String(on));
+  $('b_modo_txt').textContent = on ? 'Salir del modo reclamos' : 'Modo reclamos';
+  $('b_modo').title = on ? 'Volver a mostrar todo el dashboard (pide su contraseña)' : 'Ocultar las cifras financieras y mostrar solo el Libro de Reclamaciones';
+}
+const vaciarFinanzas = () => Object.assign(st, {gastos: [], resultados: [], ventas: [], flujo: [], cartera: [], actualizado: null});
+
 async function cargarDatos() {
+  if (modoReclamos()) { vaciarFinanzas(); await cargarReclamos(); return true; }
   if (st.empresaId === null) { Object.assign(st, {gastos: [], resultados: [], ventas: [], flujo: [], cartera: [], actualizado: null}); await cargarReclamos(); return true; }
   const e = st.empresaId;
   const [g, r, v, f, c, act] = await Promise.all([
@@ -278,6 +291,7 @@ async function recargarTodo() {
 
 /* ============================ NAVEGACION ============================ */
 function irTab(tab) {
+  if (modoReclamos()) tab = 'reclamos';
   st.tab = tab;
   document.querySelectorAll('#tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
   VISTAS.forEach(t => { $('t_' + t).hidden = t !== tab; });
@@ -290,7 +304,7 @@ function irTab(tab) {
   renderTab();
 }
 function renderTab() {
-  avisoPreliminar();
+  if (!modoReclamos()) avisoPreliminar();
   ({resumen: renderResumen, ventas: renderVentas, rentabilidad: () => { renderEERR(); pintar(); }, flujo: renderFlujo,
     cxc: () => renderCartera('cxc'), cxp: () => renderCartera('cxp'), reclamos: renderReclamos, admin: () => irSub(st.sub),
     usuarios: renderUsuarios, auditoria: renderAuditoria})[st.tab]();
@@ -1024,6 +1038,35 @@ function renderCartera(vista) {
   celda(tr2, 'Documentos', 'normal');
   meses.forEach(mm => celda(tr2, suma(carteraMes(tipo, a, mm), c => c.documentos)));
 }
+
+/* ============================ MODO RECLAMOS ============================ */
+$('b_modo').addEventListener('click', () => {
+  if (!modoReclamos()) {
+    localStorage.setItem(MODO_KEY, '1');
+    vaciarFinanzas();
+    aplicarModo();
+    irTab('reclamos');
+    toast('Modo reclamos activado: solo se muestra el Libro de Reclamaciones.');
+    return;
+  }
+  abrirForm({
+    titulo: 'Salir del modo reclamos',
+    boton: 'Mostrar todo',
+    campos: [{name: 'clave', label: 'Contraseña de ' + (st.user?.email || 'su usuario'), type: 'password', required: true,
+      ayuda: 'Para volver a ver las cifras financieras confirme su contraseña.'}],
+    guardar: async v => {
+      const {error} = await sb.auth.signInWithPassword({email: st.user.email, password: v.clave});
+      if (error) { $('dlg_error').textContent = 'Contraseña incorrecta.'; return false; }
+      localStorage.removeItem(MODO_KEY);
+      aplicarModo();
+      await recargarTodo();
+      irTab('resumen');
+      toast('Se muestra de nuevo todo el dashboard.');
+      return true;
+    }
+  });
+});
+aplicarModo();
 
 /* ======================= LIBRO DE RECLAMACIONES ======================= */
 const ESTADO_REC = {pendiente: 'Pendiente', en_proceso: 'En proceso', atendido: 'Atendido'};
