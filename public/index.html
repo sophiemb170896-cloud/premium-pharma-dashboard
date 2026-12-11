@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dashboard Premium Pharma</title>
+<link rel="icon" type="image/png" href="img/favicon.png">
+<meta name="theme-color" content="#2bb5c9">
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -11,8 +13,8 @@
 
 <!-- ============ ACCESO ============ -->
 <section id="v_login" class="card acceso" hidden>
-  <div class="kicker oscuro">Premium Pharma S.A.C.</div>
-  <h1 class="titulo-acceso">Dashboard de gastos y resultados</h1>
+  <img class="logo-acceso" src="img/logo-premium-pharma.png" alt="Premium Pharma" width="213" height="60">
+  <h1 class="titulo-acceso">Dashboard Financiero</h1>
 
   <form id="f_login" class="form" autocomplete="on">
     <label>Correo<input type="email" name="email" required autocomplete="username"></label>
@@ -50,6 +52,7 @@
 </section>
 
 <section id="v_pendiente" class="card acceso" hidden>
+  <img class="logo-acceso" src="img/logo-premium-pharma.png" alt="Premium Pharma" width="213" height="60">
   <h1 class="titulo-acceso">Cuenta pendiente de aprobaci&oacute;n</h1>
   <p>Su cuenta (<b id="pend_email"></b>) fue creada. Un administrador debe asignarle un rol para que pueda ver el dashboard.</p>
   <button type="button" class="btn" data-salir>Cerrar sesi&oacute;n</button>
@@ -58,7 +61,7 @@
 <!-- ============ APLICACI&Oacute;N ============ -->
 <div id="v_app" class="app" hidden>
 <aside class="side">
-  <div class="logo"><span class="logo-m" aria-hidden="true"></span><span>Premium<br>Pharma</span></div>
+  <div class="logo"><img src="img/logo-premium-pharma.png" alt="Premium Pharma" width="213" height="60"></div>
   <nav id="tabs" class="nav">
     <button type="button" data-tab="resumen" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Resumen Financiero</span></button>
     <button type="button" data-tab="ventas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Ventas</span></button>
@@ -109,7 +112,7 @@
       <h2>Ingresos vs. Gastos Mensuales</h2>
       <p class="sub-g">&Uacute;ltimos 12 meses (S/ miles)</p>
       <div class="chart" id="g_ing_gas"></div>
-      <div class="legend centro"><span><span class="ln" style="background:#1565c0"></span>Ingresos (ventas netas)</span><span><span class="ln" style="background:#2e9e4f"></span>Gastos (costo + operativos)</span></div>
+      <div class="legend centro"><span><span class="ln" style="background:#2573b4"></span>Ingresos (ventas netas)</span><span><span class="ln" style="background:#2bb5c9"></span>Gastos (costo + operativos)</span></div>
     </div>
     <div class="card">
       <h2>Ventas por Producto</h2>
@@ -129,10 +132,10 @@
       <p class="sub-g">Evoluci&oacute;n mensual (S/ miles)</p>
       <div class="chart" id="g_flujo"></div>
       <div class="legend centro">
-        <span><span class="sw" style="background:#1a3d8f"></span>Operativo</span>
-        <span><span class="sw" style="background:#7cb8f0"></span>Inversi&oacute;n</span>
-        <span><span class="sw" style="background:#a5d6a7"></span>Financiamiento</span>
-        <span><span class="ln" style="background:#2e9e4f"></span>Flujo neto</span>
+        <span><span class="sw" style="background:#2573b4"></span>Operativo</span>
+        <span><span class="sw" style="background:#7fd3df"></span>Inversi&oacute;n</span>
+        <span><span class="sw" style="background:#c3e2ee"></span>Financiamiento</span>
+        <span><span class="ln" style="background:#17507e"></span>Flujo neto</span>
       </div>
     </div>
     <div class="card">
@@ -201,7 +204,7 @@
   <section class="grid">
     <div class="card">
       <h2>Gasto por mes de los centros elegidos</h2>
-      <div class="legend"><span><span class="sw" style="background:#7cb8f0"></span>Administrativos</span><span><span class="sw" style="background:#1565c0"></span>Venta</span></div>
+      <div class="legend"><span><span class="sw" style="background:#7fd3df"></span>Administrativos</span><span><span class="sw" style="background:#2573b4"></span>Venta</span></div>
       <div class="chart" id="g_mes"></div>
     </div>
     <div class="card">
@@ -213,7 +216,7 @@
 
   <section class="card">
     <h2>Ingresos y utilidad operativa por mes</h2>
-    <div class="legend"><span><span class="sw" style="background:#1a3d8f"></span>Ingresos</span><span><span class="sw" style="background:#2e9e4f"></span>Utilidad operativa</span><span><span class="sw" style="background:#c62828"></span>P&eacute;rdida operativa</span></div>
+    <div class="legend"><span><span class="sw" style="background:#17507e"></span>Ingresos</span><span><span class="sw" style="background:#2bb5c9"></span>Utilidad operativa</span><span><span class="sw" style="background:#c62828"></span>P&eacute;rdida operativa</span></div>
     <div class="chart" id="g_res"></div>
   </section>
 
@@ -231,10 +234,10 @@
     <p class="sub-g" id="sg_flujo2"></p>
     <div class="chart" id="g_flujo2"></div>
     <div class="legend centro">
-      <span><span class="sw" style="background:#1a3d8f"></span>Operativo</span>
-      <span><span class="sw" style="background:#7cb8f0"></span>Inversi&oacute;n</span>
-      <span><span class="sw" style="background:#a5d6a7"></span>Financiamiento</span>
-      <span><span class="ln" style="background:#2e9e4f"></span>Flujo neto</span>
+      <span><span class="sw" style="background:#2573b4"></span>Operativo</span>
+      <span><span class="sw" style="background:#7fd3df"></span>Inversi&oacute;n</span>
+      <span><span class="sw" style="background:#c3e2ee"></span>Financiamiento</span>
+      <span><span class="ln" style="background:#17507e"></span>Flujo neto</span>
     </div>
   </section>
   <section class="card">

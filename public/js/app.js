@@ -478,7 +478,7 @@ function ejes(svg, w, h, min, max, ml, mt, mb) {
   const lo = t[0], hi = t[t.length - 1];
   const y = v => (h - mb) - (v - lo) / (hi - lo || 1) * (h - mb - mt);
   t.forEach(v => {
-    nodo('line', {x1: ml, x2: w, y1: y(v), y2: y(v), stroke: v === 0 ? '#b8c4d6' : '#e8edf4'}, svg);
+    nodo('line', {x1: ml, x2: w, y1: y(v), y2: y(v), stroke: v === 0 ? '#b5c7cf' : '#e6eef1'}, svg);
     nodo('text', {x: ml - 6, y: y(v) + 4, 'text-anchor': 'end'}, svg, corto(v));
   });
   return y;
@@ -498,8 +498,8 @@ function graficoGasto(d) {
   d.forEach((r, i) => {
     const x = ml + i * paso + (paso - ancho) / 2;
     const g = nodo('g', {}, svg);
-    nodo('rect', {x, width: ancho, y: y(r.admin), height: y(0) - y(r.admin), fill: '#7cb8f0'}, g);
-    nodo('rect', {x, width: ancho, y: y(r.gasto), height: y(r.admin) - y(r.gasto), fill: '#1565c0'}, g);
+    nodo('rect', {x, width: ancho, y: y(r.admin), height: y(0) - y(r.admin), fill: '#7fd3df'}, g);
+    nodo('rect', {x, width: ancho, y: y(r.gasto), height: y(r.admin) - y(r.gasto), fill: '#2573b4'}, g);
     if (ancho > 26) nodo('text', {x: x + ancho / 2, y: y(r.gasto) - 4, 'text-anchor': 'middle'}, g, corto(r.gasto));
     nodo('text', {x: x + ancho / 2, y: h - 6, 'text-anchor': 'middle'}, g, r.mes);
     nodo('rect', {x, width: ancho, y: mt, height: h - mb - mt, fill: 'transparent'}, g);
@@ -518,7 +518,7 @@ function graficoCentros(d) {
     const largo = r.importe / max * (w - ml - mr);
     nodo('rect', {width: w, height: 29, fill: 'transparent'}, g);
     nodo('text', {x: ml - 8, y: 18, 'text-anchor': 'end'}, g, w < 380 && r.centro.length > 16 ? r.centro.slice(0, 15) + '…' : r.centro);
-    nodo('rect', {x: ml, y: 5, height: 19, rx: 3, width: Math.max(r.importe > 0 ? 2 : 0, largo), fill: r.venta ? '#1565c0' : '#7cb8f0'}, g);
+    nodo('rect', {x: ml, y: 5, height: 19, rx: 3, width: Math.max(r.importe > 0 ? 2 : 0, largo), fill: r.venta ? '#2573b4' : '#7fd3df'}, g);
     nodo('text', {x: ml + largo + 6, y: 18}, g, num(r.importe));
     ayuda(g, r.centro + ' (' + r.grupo + ')\n' + soles(r.importe) + (r.activo && total ? '\n' + pct(r.importe / total) + ' del gasto elegido' : ''));
     g.addEventListener('click', () => {
@@ -538,8 +538,8 @@ function graficoResultado(d) {
   d.forEach((r, i) => {
     const x = ml + i * paso + (paso - ancho) / 2;
     const g = nodo('g', {}, svg);
-    nodo('rect', {x, width: mitad - 1, y: y(r.ingresos), height: y(0) - y(r.ingresos), fill: '#1a3d8f'}, g);
-    nodo('rect', {x: x + mitad + 1, width: mitad - 1, y: y(Math.max(0, r.uo)), height: Math.abs(y(r.uo) - y(0)), fill: r.uo < 0 ? '#c62828' : '#2e9e4f'}, g);
+    nodo('rect', {x, width: mitad - 1, y: y(r.ingresos), height: y(0) - y(r.ingresos), fill: '#17507e'}, g);
+    nodo('rect', {x: x + mitad + 1, width: mitad - 1, y: y(Math.max(0, r.uo)), height: Math.abs(y(r.uo) - y(0)), fill: r.uo < 0 ? '#c62828' : '#2bb5c9'}, g);
     if (ancho > 52) {
       nodo('text', {x: x + mitad / 2, y: y(r.ingresos) - 4, 'text-anchor': 'middle'}, g, corto(r.ingresos));
       nodo('text', {x: x + mitad * 1.5, y: y(Math.max(0, r.uo)) - 4, 'text-anchor': 'middle'}, g, corto(r.uo));
@@ -622,7 +622,7 @@ window.addEventListener('resize', () => { clearTimeout(espera); espera = setTime
 
 /* ===================== DASHBOARD FINANCIERO (nuevo) ===================== */
 const RANGOS = ['Por vencer', '1 – 30 días', '31 – 60 días', '61 – 90 días', '> 90 días'];
-const COLORES = ['#1a3d8f', '#1e88e5', '#7cb8f0', '#2e9e4f', '#8bc34a', '#c5e1a5', '#90a4ae', '#cfd8dc'];
+const COLORES = ['#17507e', '#2573b4', '#2bb5c9', '#7fd3df', '#5a5a57', '#9d9d9c', '#c3e2ee', '#d6d6d5'];  // paleta de marca
 const soles2 = v => 'S/ ' + num2(v);
 const miles = v => (v / 1000).toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
 const mesAnt = (a, m) => m === 1 ? [a - 1, 12] : [a, m - 1];
@@ -705,16 +705,16 @@ function graficoBarrasH(id, items) {
   const t = marcas(0, max, 4), hi = t[t.length - 1];
   const x = v => ml + Math.max(0, v) / hi * (w - ml - mr);
   t.forEach(v => {
-    nodo('line', {x1: x(v), x2: x(v), y1: 0, y2: items.length * fila, stroke: '#e8edf4'}, svg);
+    nodo('line', {x1: x(v), x2: x(v), y1: 0, y2: items.length * fila, stroke: '#e6eef1'}, svg);
     nodo('text', {x: x(v), y: items.length * fila + 16, 'text-anchor': 'middle'}, svg, miles(v).replace('.0', ''));
   });
   const total = suma(items, r => r.valor);
   items.forEach((r, i) => {
     const g = nodo('g', {transform: 'translate(0,' + i * fila + ')'}, svg);
     const nom = r.nombre.length > maxCar ? r.nombre.slice(0, maxCar - 1) + '…' : r.nombre;
-    nodo('text', {x: ml - 8, y: 19, 'text-anchor': 'end', style: 'fill:#1d2533'}, g, nom);
-    nodo('rect', {x: ml, y: 6, height: 19, rx: 2, width: Math.max(2, x(r.valor) - ml), fill: ['#1565c0', '#3f8ae0', '#64a5ec', '#7cb8f0', '#9ccaf4', '#b9d9f7'][Math.min(i, 5)]}, g);
-    nodo('text', {x: x(r.valor) + 5, y: 19, style: 'fill:#1d2533'}, g, miles(r.valor));
+    nodo('text', {x: ml - 8, y: 19, 'text-anchor': 'end', style: 'fill:#3c3d3b'}, g, nom);
+    nodo('rect', {x: ml, y: 6, height: 19, rx: 2, width: Math.max(2, x(r.valor) - ml), fill: ['#1a7db8', '#1f8cbd', '#2299c1', '#2bb5c9', '#7fd3df', '#c3e2ee'][Math.min(i, 5)]}, g);
+    nodo('text', {x: x(r.valor) + 5, y: 19, style: 'fill:#3c3d3b'}, g, miles(r.valor));
     nodo('rect', {x: 0, y: 0, width: w, height: fila, fill: 'transparent'}, g);
     ayuda(g, r.nombre + '\n' + soles(r.valor) + (total ? '\n' + pct(r.valor / total) + ' del total' : ''));
   });
@@ -739,7 +739,7 @@ function graficoDona(id, items, centro1, centro2) {
     const seg = nodo('path', {d: `M${x1},${y1} A${rad},${rad} 0 ${big} 1 ${x2},${y2} L${x3},${y3} A${rad - gros},${rad - gros} 0 ${big} 0 ${x4},${y4} Z`, fill: COLORES[i % COLORES.length], stroke: '#fff', 'stroke-width': 1.5}, svg);
     if (f >= 0.06) {
       const [tx, ty] = p((ang + a2) / 2, rad - gros / 2);
-      nodo('text', {x: tx, y: ty + 4, 'text-anchor': 'middle', style: 'fill:' + (i < 2 || i === 3 ? '#fff' : '#1d2533') + ';font-size:10.5px;font-weight:700'}, svg, (f * 100).toFixed(1) + '%');
+      nodo('text', {x: tx, y: ty + 4, 'text-anchor': 'middle', style: 'fill:' + (i < 3 || i === 4 ? '#fff' : '#3c3d3b') + ';font-size:10.5px;font-weight:700'}, svg, (f * 100).toFixed(1) + '%');
     }
     seg.addEventListener('pointermove', ev => {
       tip.hidden = false; tip.textContent = r.nombre + '\n' + soles(r.valor) + '\n' + pct(f);
@@ -749,9 +749,9 @@ function graficoDona(id, items, centro1, centro2) {
     seg.addEventListener('pointerleave', () => { tip.hidden = true; });
     ang = a2;
   });
-  nodo('text', {x: c, y: c - 12, 'text-anchor': 'middle', style: 'fill:#14285e;font-size:13px;font-weight:700'}, svg, 'S/');
-  nodo('text', {x: c, y: c + 6, 'text-anchor': 'middle', style: 'fill:#14285e;font-size:17px;font-weight:800'}, svg, centro1);
-  nodo('text', {x: c, y: c + 22, 'text-anchor': 'middle', style: 'fill:#5f6b7a;font-size:10.5px'}, svg, centro2);
+  nodo('text', {x: c, y: c - 12, 'text-anchor': 'middle', style: 'fill:#17507e;font-size:13px;font-weight:700'}, svg, 'S/');
+  nodo('text', {x: c, y: c + 6, 'text-anchor': 'middle', style: 'fill:#17507e;font-size:17px;font-weight:800'}, svg, centro1);
+  nodo('text', {x: c, y: c + 22, 'text-anchor': 'middle', style: 'fill:#6d6e6c;font-size:10.5px'}, svg, centro2);
   const leg = el('div', {class: 'dona-leg'});
   items.forEach((r, i) => leg.append(el('div', {}, el('span', {class: 'sw', style: 'background:' + COLORES[i % COLORES.length]}),
     el('span', {text: titulo(r.nombre)}), el('b', {text: pct(Math.max(0, r.valor) / total)}))));
@@ -763,7 +763,7 @@ function graficoFlujo(id, meses) {
   const d = meses.map(([a, m]) => ({a, m, f: flujoMes(a, m)})).filter(x => x.f);
   if (!d.length) return sinDatos(id, h);
   const {svg, w, ayuda} = lienzo(id, h, 'Flujo de caja por mes');
-  const SER = [['operativo', '#1a3d8f'], ['inversion', '#7cb8f0'], ['financiamiento', '#a5d6a7']];
+  const SER = [['operativo', '#2573b4'], ['inversion', '#7fd3df'], ['financiamiento', '#c3e2ee']];
   const pos = x => suma(SER, ([k]) => Math.max(0, x.f[k])) / 1000, neg = x => suma(SER, ([k]) => Math.min(0, x.f[k])) / 1000;
   const y = ejes(svg, w - mr, h, Math.min(0, ...d.map(neg), ...d.map(x => x.f.neto / 1000)), Math.max(1, ...d.map(pos), ...d.map(x => x.f.neto / 1000)), ml, mt, mb);
   const paso = (w - ml - mr) / d.length, ancho = Math.min(paso * 0.55, 34);
@@ -785,10 +785,10 @@ function graficoFlujo(id, meses) {
       '\nFlujo neto: ' + soles(x.f.neto) + '\nSaldo final de caja: ' + soles(x.f.saldo_final));
   });
   const pts = d.map((x, i) => [cx(i), y(x.f.neto / 1000)]);
-  nodo('path', {d: 'M' + pts.map(p => p.join(',')).join(' L'), fill: 'none', stroke: '#2e9e4f', 'stroke-width': 2.5, 'pointer-events': 'none'}, svg);
-  pts.forEach(p => nodo('circle', {cx: p[0], cy: p[1], r: 3.5, fill: '#fff', stroke: '#2e9e4f', 'stroke-width': 2, 'pointer-events': 'none'}, svg));
+  nodo('path', {d: 'M' + pts.map(p => p.join(',')).join(' L'), fill: 'none', stroke: '#17507e', 'stroke-width': 2.5, 'pointer-events': 'none'}, svg);
+  pts.forEach(p => nodo('circle', {cx: p[0], cy: p[1], r: 3.5, fill: '#fff', stroke: '#17507e', 'stroke-width': 2, 'pointer-events': 'none'}, svg));
   const u = d[d.length - 1];
-  etiquetaFinal(svg, Math.min(pts[pts.length - 1][0], w - 30), pts[pts.length - 1][1], (u.f.neto / 1000).toFixed(1), '#2e9e4f');
+  etiquetaFinal(svg, Math.min(pts[pts.length - 1][0], w - 30), pts[pts.length - 1][1], (u.f.neto / 1000).toFixed(1), '#17507e');
 }
 
 function graficoBarras(id, datos, color, etiqueta) {
@@ -852,8 +852,8 @@ function renderResumen() {
   // Ingresos vs gastos: ultimos 12 meses
   const doce = ultimos(a, m, 12).filter(([x, y]) => hayVentas(x, y) || resMes(x, y));
   graficoLineas('g_ing_gas', doce, [
-    {nombre: 'Ingresos', color: '#1565c0', valores: doce.map(([x, y]) => hayVentas(x, y) ? totVentas(x, y) / 1000 : null)},
-    {nombre: 'Gastos', color: '#2e9e4f', valores: doce.map(([x, y]) => { const q = resMes(x, y); return q ? (q.costo_ventas + q.gastos_admin + q.gastos_venta) / 1000 : null; })}
+    {nombre: 'Ingresos', color: '#2573b4', valores: doce.map(([x, y]) => hayVentas(x, y) ? totVentas(x, y) / 1000 : null)},
+    {nombre: 'Gastos', color: '#2bb5c9', valores: doce.map(([x, y]) => { const q = resMes(x, y); return q ? (q.costo_ventas + q.gastos_admin + q.gastos_venta) / 1000 : null; })}
   ]);
 
   // Ventas por producto acumuladas en el anio hasta el mes elegido
@@ -933,7 +933,7 @@ function renderVentas() {
   const datos = st.ventas.filter(x => x.anio === a);
   const meses = [...new Set(datos.map(x => x.mes))].sort((x, y) => x - y);
   $('sg_vmes').textContent = 'Año ' + a + ', S/ (cubo de ventas de TSI, neto de notas de crédito)';
-  graficoBarras('g_vmes', meses.map(m => ({a, m, valor: suma(datos.filter(x => x.mes === m), x => x.venta)})), '#1565c0', 'Ventas netas por mes');
+  graficoBarras('g_vmes', meses.map(m => ({a, m, valor: suma(datos.filter(x => x.mes === m), x => x.venta)})), '#2573b4', 'Ventas netas por mes');
   const orden = campo => {
     const tot = new Map();
     datos.forEach(x => tot.set(x[campo], (tot.get(x[campo]) || 0) + x.venta));
@@ -1000,7 +1000,7 @@ function renderCartera(vista) {
   $('sg_' + vista).textContent = m ? 'Al cierre de ' + nomMes(a, m) : '';
   tablaAntiguedad('tb_' + vista + '_aging', tipo, a, m);
   const meses = [...new Set(st.cartera.filter(c => c.tipo === tipo && c.anio === a).map(c => c.mes))].sort((x, y) => x - y);
-  graficoBarras('g_' + vista, meses.map(mm => ({a, m: mm, valor: totCartera(tipo, a, mm)})), vista === 'cxc' ? '#1565c0' : '#2e9e4f', 'Saldo por mes');
+  graficoBarras('g_' + vista, meses.map(mm => ({a, m: mm, valor: totCartera(tipo, a, mm)})), vista === 'cxc' ? '#2573b4' : '#2bb5c9', 'Saldo por mes');
   const t = $('tb_' + vista);
   t.replaceChildren();
   cabecera(t, ['<Antigüedad', ...meses.map(mm => MESES[mm - 1])]);
