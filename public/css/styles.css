@@ -192,9 +192,9 @@ table.rec td.txt{max-width:240px;white-space:nowrap;overflow:hidden;text-overflo
 .form .detalle-rec dt{font-weight:700;color:var(--navy);margin-top:6px}
 .form .detalle-rec dd{margin:0;white-space:pre-wrap}
 
-/* Modo reclamos: oculta todo lo financiero */
+/* Modo incognito: cifras ocultas como en las apps de los bancos */
 .btn.modo{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;font-size:14px}
 .btn.modo svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.modo-reclamos .btn.modo{background:#a15c00;border-color:#a15c00;color:#fff}
-.modo-reclamos #tabs [data-tab]:not([data-tab="reclamos"]),.modo-reclamos .nav hr,.modo-reclamos #f_empresa,.modo-reclamos #f_mes,
-.modo-reclamos .actualizado,.modo-reclamos #b_recargar,.modo-reclamos #aviso_prelim,.modo-reclamos footer{display:none!important}
+.modo-incognito .btn.modo{background:#a15c00;border-color:#a15c00;color:#fff}
+.modo-incognito .vista:not(#t_reclamos) .chart svg,.modo-incognito .dona svg{filter:blur(7px);pointer-events:none}
+.modo-incognito .vista input[inputmode=decimal],.modo-incognito #dlg input[inputmode=decimal]{-webkit-text-security:disc}

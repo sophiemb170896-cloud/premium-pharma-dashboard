@@ -31,11 +31,17 @@ const sel = {meses: new Set(), centros: new Set()};
 
 /* ---------------------------- utilidades ---------------------------- */
 const $ = id => document.getElementById(id);
-const num = v => (Math.round(v) + 0).toLocaleString('en-US');
-const num2 = v => Number(v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+// Modo incognito: las cifras se muestran como en las apps de los bancos
+const OCULTO = '••••';
+let incognito = false;
+const num = v => incognito ? OCULTO : (Math.round(v) + 0).toLocaleString('en-US');
+const num2 = v => incognito ? OCULTO : Number(v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const soles = v => 'S/ ' + num(v);
-const pct = v => (v * 100).toFixed(1) + '%';
-const corto = v => Math.abs(v) >= 1000 ? Math.round(v / 1000) + 'k' : String(Math.round(v));
+const pct = v => incognito ? OCULTO + '%' : (v * 100).toFixed(1) + '%';
+const corto = v => incognito ? '•••' : Math.abs(v) >= 1000 ? Math.round(v / 1000) + 'k' : String(Math.round(v));
+const dec1 = v => incognito ? OCULTO : v.toFixed(1);
+// Oculta importes y porcentajes dentro de un texto ya armado
+const ocultarTexto = t => incognito ? t.replace(/S\/ [\d,.]+/g, 'S/ ' + OCULTO).replace(/[+−-]?[\d.,]+( ?%| p\.p\.)/g, OCULTO + '$1') : t;
 const suma = (a, f) => a.reduce((s, r) => s + Number(f(r) || 0), 0);
 const nivel = () => NIVEL[st.rol] || 0;
 const esAdmin = () => st.rol === 'admin';
@@ -246,18 +252,17 @@ async function cargarReclamos() {
 
 // Modo reclamos: no se descargan ni se muestran las cifras financieras
 const MODO_KEY = 'pp_modo_reclamos';
-const modoReclamos = () => localStorage.getItem(MODO_KEY) === '1';
+const modoIncognito = () => localStorage.getItem(MODO_KEY) === '1';
 function aplicarModo() {
-  const on = modoReclamos();
-  document.body.classList.toggle('modo-reclamos', on);
+  const on = modoIncognito();
+  incognito = on;
+  document.body.classList.toggle('modo-incognito', on);
   $('b_modo').setAttribute('aria-pressed', String(on));
   $('b_modo_txt').textContent = on ? 'Salir del modo incógnito' : 'Modo incógnito';
-  $('b_modo').title = on ? 'Volver a mostrar todo el dashboard (pide su contraseña)' : 'Ocultar las cifras financieras y mostrar solo el Libro de Reclamaciones';
+  $('b_modo').title = on ? 'Volver a mostrar las cifras (pide su contraseña)' : 'Ocultar todas las cifras, como en las apps de los bancos';
 }
-const vaciarFinanzas = () => Object.assign(st, {gastos: [], resultados: [], ventas: [], flujo: [], cartera: [], actualizado: null});
 
 async function cargarDatos() {
-  if (modoReclamos()) { vaciarFinanzas(); await cargarReclamos(); return true; }
   if (st.empresaId === null) { Object.assign(st, {gastos: [], resultados: [], ventas: [], flujo: [], cartera: [], actualizado: null}); await cargarReclamos(); return true; }
   const e = st.empresaId;
   const [g, r, v, f, c, act] = await Promise.all([
@@ -291,7 +296,6 @@ async function recargarTodo() {
 
 /* ============================ NAVEGACION ============================ */
 function irTab(tab) {
-  if (modoReclamos()) tab = 'reclamos';
   st.tab = tab;
   document.querySelectorAll('#tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
   VISTAS.forEach(t => { $('t_' + t).hidden = t !== tab; });
@@ -304,7 +308,7 @@ function irTab(tab) {
   renderTab();
 }
 function renderTab() {
-  if (!modoReclamos()) avisoPreliminar();
+  avisoPreliminar();
   ({resumen: renderResumen, ventas: renderVentas, rentabilidad: () => { renderEERR(); pintar(); }, flujo: renderFlujo,
     cxc: () => renderCartera('cxc'), cxp: () => renderCartera('cxp'), reclamos: renderReclamos, admin: () => irSub(st.sub),
     usuarios: renderUsuarios, auditoria: renderAuditoria})[st.tab]();
@@ -494,13 +498,13 @@ function marcas(min, max, n) {
   return t;
 }
 
-function ejes(svg, w, h, min, max, ml, mt, mb) {
+function ejes(svg, w, h, min, max, ml, mt, mb, fmt = corto) {
   const t = marcas(min, max, 4);
   const lo = t[0], hi = t[t.length - 1];
   const y = v => (h - mb) - (v - lo) / (hi - lo || 1) * (h - mb - mt);
   t.forEach(v => {
     nodo('line', {x1: ml, x2: w, y1: y(v), y2: y(v), stroke: v === 0 ? '#b5c7cf' : '#e6eef1'}, svg);
-    nodo('text', {x: ml - 6, y: y(v) + 4, 'text-anchor': 'end'}, svg, corto(v));
+    nodo('text', {x: ml - 6, y: y(v) + 4, 'text-anchor': 'end'}, svg, fmt(v));
   });
   return y;
 }
@@ -645,7 +649,7 @@ window.addEventListener('resize', () => { clearTimeout(espera); espera = setTime
 const RANGOS = ['Por vencer', '1 – 30 días', '31 – 60 días', '61 – 90 días', '> 90 días'];
 const COLORES = ['#17507e', '#2573b4', '#2bb5c9', '#7fd3df', '#5a5a57', '#9d9d9c', '#c3e2ee', '#d6d6d5'];  // paleta de marca
 const soles2 = v => 'S/ ' + num2(v);
-const miles = v => (v / 1000).toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const miles = v => incognito ? OCULTO : (v / 1000).toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
 const mesAnt = (a, m) => m === 1 ? [a - 1, 12] : [a, m - 1];
 const nomMes = (a, m) => MESES_L[m - 1].charAt(0).toUpperCase() + MESES_L[m - 1].slice(1) + ' ' + a;
 const ultimos = (a, m, n) => { const l = []; for (let i = 0; i < n; i++) { l.unshift([a, m]); [a, m] = mesAnt(a, m); } return l; };
@@ -675,8 +679,8 @@ function variacion(id, act, ant, pp = false) {
   }
   const v = pp ? (act - ant) * 100 : (act - ant) / Math.abs(ant) * 100;
   const sube = v >= 0;
-  d.textContent = (sube ? '▲ +' : '▼ −') + Math.abs(v).toFixed(1) + (pp ? ' p.p.' : '%');
-  d.className = 'kpi-d ' + (sube ? 'sube' : 'baja');
+  d.textContent = incognito ? OCULTO : (sube ? '▲ +' : '▼ −') + Math.abs(v).toFixed(1) + (pp ? ' p.p.' : '%');
+  d.className = 'kpi-d ' + (incognito ? '' : sube ? 'sube' : 'baja');
   return v;
 }
 
@@ -707,7 +711,7 @@ function graficoLineas(id, meses, series) {
     nodo('path', {d, fill: 'none', stroke: s.color, 'stroke-width': 2.5}, svg);
     pts.forEach((p, i) => { if (p) nodo('circle', {cx: p[0], cy: p[1], r: 3.5, fill: '#fff', stroke: s.color, 'stroke-width': 2}, svg); });
     const u = s.valores.map((v, i) => [v, i]).filter(([v]) => v !== null).pop();
-    if (u) etiquetaFinal(svg, Math.min(x(u[1]), w - 30), y(u[0]), u[0].toFixed(1), s.color);
+    if (u) etiquetaFinal(svg, Math.min(x(u[1]), w - 30), y(u[0]), dec1(u[0]), s.color);
   });
   meses.forEach(([a, m], i) => {
     const g = nodo('g', {}, svg);
@@ -760,7 +764,7 @@ function graficoDona(id, items, centro1, centro2) {
     const seg = nodo('path', {d: `M${x1},${y1} A${rad},${rad} 0 ${big} 1 ${x2},${y2} L${x3},${y3} A${rad - gros},${rad - gros} 0 ${big} 0 ${x4},${y4} Z`, fill: COLORES[i % COLORES.length], stroke: '#fff', 'stroke-width': 1.5}, svg);
     if (f >= 0.06) {
       const [tx, ty] = p((ang + a2) / 2, rad - gros / 2);
-      nodo('text', {x: tx, y: ty + 4, 'text-anchor': 'middle', style: 'fill:' + (i < 3 || i === 4 ? '#fff' : '#3c3d3b') + ';font-size:11.5px;font-weight:700'}, svg, (f * 100).toFixed(1) + '%');
+      nodo('text', {x: tx, y: ty + 4, 'text-anchor': 'middle', style: 'fill:' + (i < 3 || i === 4 ? '#fff' : '#3c3d3b') + ';font-size:11.5px;font-weight:700'}, svg, pct(f));
     }
     seg.addEventListener('pointermove', ev => {
       tip.hidden = false; tip.textContent = r.nombre + '\n' + soles(r.valor) + '\n' + pct(f);
@@ -809,14 +813,14 @@ function graficoFlujo(id, meses) {
   nodo('path', {d: 'M' + pts.map(p => p.join(',')).join(' L'), fill: 'none', stroke: '#17507e', 'stroke-width': 2.5, 'pointer-events': 'none'}, svg);
   pts.forEach(p => nodo('circle', {cx: p[0], cy: p[1], r: 3.5, fill: '#fff', stroke: '#17507e', 'stroke-width': 2, 'pointer-events': 'none'}, svg));
   const u = d[d.length - 1];
-  etiquetaFinal(svg, Math.min(pts[pts.length - 1][0], w - 30), pts[pts.length - 1][1], (u.f.neto / 1000).toFixed(1), '#17507e');
+  etiquetaFinal(svg, Math.min(pts[pts.length - 1][0], w - 30), pts[pts.length - 1][1], dec1(u.f.neto / 1000), '#17507e');
 }
 
 function graficoBarras(id, datos, color, etiqueta, fmt = soles, fmtCorto = corto) {
   const h = 240, ml = 44, mt = 18, mb = 34;
   if (!datos.length) return sinDatos(id, h);
   const {svg, w, ayuda} = lienzo(id, h, etiqueta);
-  const y = ejes(svg, w, h, Math.min(0, ...datos.map(r => r.valor)), Math.max(...datos.map(r => r.valor), fmtCorto === corto ? 1 : 4), ml, mt, mb);
+  const y = ejes(svg, w, h, Math.min(0, ...datos.map(r => r.valor)), Math.max(...datos.map(r => r.valor), fmtCorto === corto ? 1 : 4), ml, mt, mb, fmtCorto);
   const paso = (w - ml - 4) / datos.length, ancho = Math.min(paso * 0.65, 60);
   datos.forEach((r, i) => {
     const x = ml + i * paso + (paso - ancho) / 2;
@@ -843,7 +847,7 @@ function tablaAntiguedad(id, tipo, a, m) {
     const tr = cuerpo.insertRow();
     celda(tr, nombre, 'normal');
     celda(tr, num2(v), v < 0 ? 'neg' : '');
-    celda(tr, total ? (v / total * 100).toFixed(1) + '%' : '—');
+    celda(tr, total ? pct(v / total) : '—');
   });
   const tr = cuerpo.insertRow();
   tr.className = 'total verde';
@@ -868,7 +872,7 @@ function renderResumen() {
   kpi('flujo', f?.neto); const df = variacion('flujo', f?.neto, fp?.neto);
   kpi('cxc', cxc); variacion('cxc', cxc, cxcp);
   kpi('cxp', cxp); variacion('cxp', cxp, cxpp);
-  kpi('mn', mn(r), x => (x * 100).toFixed(1) + '%'); variacion('mn', mn(r), mn(rp), true);
+  kpi('mn', mn(r), x => pct(x)); variacion('mn', mn(r), mn(rp), true);
 
   // Ingresos vs gastos: ultimos 12 meses
   const doce = ultimos(a, m, 12).filter(([x, y]) => hayVentas(x, y) || resMes(x, y));
@@ -924,7 +928,7 @@ function renderResumen() {
   }
   const p = periodoDe(a, m);
   if (p && p.preliminar) li.push(['Mes con cifras preliminares: falta el asiento de costo de ventas en TSI.', 'alerta']);
-  $('rp_lista').replaceChildren(...li.map(([t, c]) => el('li', {class: c || '', text: t})));
+  $('rp_lista').replaceChildren(...li.map(([t, c]) => el('li', {class: c || '', text: ocultarTexto(t)})));
 }
 
 /* ---------- Ventas ---------- */
@@ -1039,29 +1043,27 @@ function renderCartera(vista) {
   meses.forEach(mm => celda(tr2, suma(carteraMes(tipo, a, mm), c => c.documentos)));
 }
 
-/* ============================ MODO RECLAMOS ============================ */
+/* ============================ MODO INCOGNITO ============================ */
 $('b_modo').addEventListener('click', () => {
-  if (!modoReclamos()) {
+  if (!modoIncognito()) {
     localStorage.setItem(MODO_KEY, '1');
-    vaciarFinanzas();
     aplicarModo();
-    irTab('reclamos');
-    toast('Modo incógnito activado: solo se muestra el Libro de Reclamaciones.');
+    if (st.user) renderTab();
+    toast('Modo incógnito activado: las cifras quedan ocultas.');
     return;
   }
   abrirForm({
     titulo: 'Salir del modo incógnito',
     boton: 'Mostrar todo',
     campos: [{name: 'clave', label: 'Contraseña de ' + (st.user?.email || 'su usuario'), type: 'password', required: true,
-      ayuda: 'Para volver a ver las cifras financieras confirme su contraseña.'}],
+      ayuda: 'Para volver a ver las cifras confirme su contraseña.'}],
     guardar: async v => {
       const {error} = await sb.auth.signInWithPassword({email: st.user.email, password: v.clave});
       if (error) { $('dlg_error').textContent = 'Contraseña incorrecta.'; return false; }
       localStorage.removeItem(MODO_KEY);
       aplicarModo();
-      await recargarTodo();
-      irTab('resumen');
-      toast('Se muestra de nuevo todo el dashboard.');
+      renderTab();
+      toast('Se muestran de nuevo las cifras.');
       return true;
     }
   });
