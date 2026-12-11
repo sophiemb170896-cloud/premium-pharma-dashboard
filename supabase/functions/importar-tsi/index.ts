@@ -67,7 +67,10 @@ function agregar(filas: Fila[]) {
   for (const r of filas) {
     const anio = Number(r.PERIODO), mes = Number(r.MES);
     if (!anio || !(mes >= 1 && mes <= 12)) continue;
-    if (!fecha && r.LAST_EXEC) fecha = String(r.LAST_EXEC);
+    if (!fecha && r.LAST_EXEC) {
+      const f = r.LAST_EXEC instanceof Date ? r.LAST_EXEC : new Date(String(r.LAST_EXEC).replace(' ', 'T'));
+      fecha = isNaN(f.getTime()) ? null : f.toISOString();
+    }
     const k = `${anio}-${mes}`;
     let p = per.get(k);
     if (!p) { p = { anio, mes, ingresos: 0, costo_ventas: 0, otros: 0, asiento: false, gastos: new Map(), nombres: new Map() }; per.set(k, p); }
