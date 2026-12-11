@@ -251,7 +251,7 @@ function aplicarModo() {
   const on = modoReclamos();
   document.body.classList.toggle('modo-reclamos', on);
   $('b_modo').setAttribute('aria-pressed', String(on));
-  $('b_modo_txt').textContent = on ? 'Salir del modo reclamos' : 'Modo reclamos';
+  $('b_modo_txt').textContent = on ? 'Salir del modo incógnito' : 'Modo incógnito';
   $('b_modo').title = on ? 'Volver a mostrar todo el dashboard (pide su contraseña)' : 'Ocultar las cifras financieras y mostrar solo el Libro de Reclamaciones';
 }
 const vaciarFinanzas = () => Object.assign(st, {gastos: [], resultados: [], ventas: [], flujo: [], cartera: [], actualizado: null});
@@ -1046,11 +1046,11 @@ $('b_modo').addEventListener('click', () => {
     vaciarFinanzas();
     aplicarModo();
     irTab('reclamos');
-    toast('Modo reclamos activado: solo se muestra el Libro de Reclamaciones.');
+    toast('Modo incógnito activado: solo se muestra el Libro de Reclamaciones.');
     return;
   }
   abrirForm({
-    titulo: 'Salir del modo reclamos',
+    titulo: 'Salir del modo incógnito',
     boton: 'Mostrar todo',
     campos: [{name: 'clave', label: 'Contraseña de ' + (st.user?.email || 'su usuario'), type: 'password', required: true,
       ayuda: 'Para volver a ver las cifras financieras confirme su contraseña.'}],
