@@ -478,7 +478,7 @@ function ejes(svg, w, h, min, max, ml, mt, mb) {
   const lo = t[0], hi = t[t.length - 1];
   const y = v => (h - mb) - (v - lo) / (hi - lo || 1) * (h - mb - mt);
   t.forEach(v => {
-    nodo('line', {x1: ml, x2: w, y1: y(v), y2: y(v), stroke: v === 0 ? '#b5c7cf' : '#e6eef1'}, svg);
+    nodo('line', {x1: ml, x2: w, y1: y(v), y2: y(v), stroke: v === 0 ? '#9fb3bf' : '#cfdbe2', 'stroke-dasharray': v === 0 ? '' : '2,3'}, svg);
     nodo('text', {x: ml - 6, y: y(v) + 4, 'text-anchor': 'end'}, svg, corto(v));
   });
   return y;
@@ -518,7 +518,7 @@ function graficoCentros(d) {
     const largo = r.importe / max * (w - ml - mr);
     nodo('rect', {width: w, height: 29, fill: 'transparent'}, g);
     nodo('text', {x: ml - 8, y: 18, 'text-anchor': 'end'}, g, w < 380 && r.centro.length > 16 ? r.centro.slice(0, 15) + '…' : r.centro);
-    nodo('rect', {x: ml, y: 5, height: 19, rx: 3, width: Math.max(r.importe > 0 ? 2 : 0, largo), fill: r.venta ? '#2573b4' : '#7fd3df'}, g);
+    nodo('rect', {x: ml, y: 5, height: 19, width: Math.max(r.importe > 0 ? 2 : 0, largo), fill: r.venta ? '#2573b4' : '#7fd3df'}, g);
     nodo('text', {x: ml + largo + 6, y: 18}, g, num(r.importe));
     ayuda(g, r.centro + ' (' + r.grupo + ')\n' + soles(r.importe) + (r.activo && total ? '\n' + pct(r.importe / total) + ' del gasto elegido' : ''));
     g.addEventListener('click', () => {
@@ -683,8 +683,9 @@ function graficoLineas(id, meses, series) {
   series.forEach(s => {
     const pts = s.valores.map((v, i) => v === null ? null : [x(i), y(v)]);
     const d = pts.reduce((t, p, i) => p ? t + (t && pts[i - 1] ? ' L' : ' M') + p[0] + ',' + p[1] : t, '');
-    nodo('path', {d, fill: 'none', stroke: s.color, 'stroke-width': 2.5}, svg);
-    pts.forEach((p, i) => { if (p) nodo('circle', {cx: p[0], cy: p[1], r: 3.5, fill: '#fff', stroke: s.color, 'stroke-width': 2}, svg); });
+    const v = pts.filter(Boolean);
+    if (v.length > 1) nodo('path', {d: 'M' + v[0][0] + ',' + y(0) + ' L' + v.map(p => p.join(',')).join(' L') + ' L' + v[v.length - 1][0] + ',' + y(0) + ' Z', fill: s.color, 'fill-opacity': 0.22}, svg);
+    nodo('path', {d, fill: 'none', stroke: s.color, 'stroke-width': 2}, svg);
     const u = s.valores.map((v, i) => [v, i]).filter(([v]) => v !== null).pop();
     if (u) etiquetaFinal(svg, Math.min(x(u[1]), w - 30), y(u[0]), u[0].toFixed(1), s.color);
   });
@@ -700,20 +701,21 @@ function graficoBarrasH(id, items) {
   const fila = 30;
   const {svg, w, ayuda} = lienzo(id, items.length * fila + 26, 'Ventas por producto');
   const ml = Math.min(150, w * 0.4), mr = 46;
-  const maxCar = Math.floor((ml - 10) / 6.2);
+  const maxCar = Math.floor((ml - 10) / 6.4);
   const max = Math.max(...items.map(r => r.valor), 1);
   const t = marcas(0, max, 4), hi = t[t.length - 1];
   const x = v => ml + Math.max(0, v) / hi * (w - ml - mr);
   t.forEach(v => {
-    nodo('line', {x1: x(v), x2: x(v), y1: 0, y2: items.length * fila, stroke: '#e6eef1'}, svg);
+    nodo('line', {x1: x(v), x2: x(v), y1: 0, y2: items.length * fila, stroke: '#cfdbe2', 'stroke-dasharray': '2,3'}, svg);
     nodo('text', {x: x(v), y: items.length * fila + 16, 'text-anchor': 'middle'}, svg, miles(v).replace('.0', ''));
   });
   const total = suma(items, r => r.valor);
   items.forEach((r, i) => {
     const g = nodo('g', {transform: 'translate(0,' + i * fila + ')'}, svg);
-    const nom = r.nombre.length > maxCar ? r.nombre.slice(0, maxCar - 1) + '…' : r.nombre;
-    nodo('text', {x: ml - 8, y: 19, 'text-anchor': 'end', style: 'fill:#3c3d3b'}, g, nom);
-    nodo('rect', {x: ml, y: 6, height: 19, rx: 2, width: Math.max(2, x(r.valor) - ml), fill: ['#1a7db8', '#1f8cbd', '#2299c1', '#2bb5c9', '#7fd3df', '#c3e2ee'][Math.min(i, 5)]}, g);
+    const n0 = r.nombre.toUpperCase();
+    const nom = n0.length > maxCar ? n0.slice(0, maxCar - 1) + '…' : n0;
+    nodo('text', {x: ml - 8, y: 19, 'text-anchor': 'end', style: 'fill:#3c3d3b;font-size:10px'}, g, nom);
+    nodo('rect', {x: ml, y: 6, height: 19, width: Math.max(2, x(r.valor) - ml), fill: r.nombre === 'Otros' ? '#7fd3df' : '#2573b4'}, g);
     nodo('text', {x: x(r.valor) + 5, y: 19, style: 'fill:#3c3d3b'}, g, miles(r.valor));
     nodo('rect', {x: 0, y: 0, width: w, height: fila, fill: 'transparent'}, g);
     ayuda(g, r.nombre + '\n' + soles(r.valor) + (total ? '\n' + pct(r.valor / total) + ' del total' : ''));
@@ -786,7 +788,7 @@ function graficoFlujo(id, meses) {
   });
   const pts = d.map((x, i) => [cx(i), y(x.f.neto / 1000)]);
   nodo('path', {d: 'M' + pts.map(p => p.join(',')).join(' L'), fill: 'none', stroke: '#17507e', 'stroke-width': 2.5, 'pointer-events': 'none'}, svg);
-  pts.forEach(p => nodo('circle', {cx: p[0], cy: p[1], r: 3.5, fill: '#fff', stroke: '#17507e', 'stroke-width': 2, 'pointer-events': 'none'}, svg));
+  pts.forEach(p => nodo('circle', {cx: p[0], cy: p[1], r: 2.5, fill: '#17507e', 'pointer-events': 'none'}, svg));
   const u = d[d.length - 1];
   etiquetaFinal(svg, Math.min(pts[pts.length - 1][0], w - 30), pts[pts.length - 1][1], (u.f.neto / 1000).toFixed(1), '#17507e');
 }
@@ -800,7 +802,7 @@ function graficoBarras(id, datos, color, etiqueta) {
   datos.forEach((r, i) => {
     const x = ml + i * paso + (paso - ancho) / 2;
     const g = nodo('g', {}, svg);
-    nodo('rect', {x, width: ancho, y: y(Math.max(0, r.valor)), height: Math.abs(y(r.valor) - y(0)), rx: 2, fill: r.valor < 0 ? '#c62828' : color}, g);
+    nodo('rect', {x, width: ancho, y: y(Math.max(0, r.valor)), height: Math.abs(y(r.valor) - y(0)), fill: r.valor < 0 ? '#c62828' : color}, g);
     if (ancho > 26) nodo('text', {x: x + ancho / 2, y: y(Math.max(0, r.valor)) - 4, 'text-anchor': 'middle'}, g, corto(r.valor));
     nodo('text', {x: x + ancho / 2, y: h - 18, 'text-anchor': 'middle'}, g, MESES[r.m - 1]);
     if (i === 0 || r.m === 1) nodo('text', {x: x + ancho / 2, y: h - 5, 'text-anchor': 'middle', style: 'font-weight:700'}, g, r.a);
