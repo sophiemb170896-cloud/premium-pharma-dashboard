@@ -175,3 +175,19 @@ dialog::backdrop{background:rgba(23,80,126,.35)}
   #t_resumen .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media print{.side,.filtros .icono,footer,details{display:none}.app{grid-template-columns:1fr}}
+
+/* Libro de reclamaciones */
+#t_reclamos .kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:1100px){#t_reclamos .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.filtros-rec{padding:12px 16px}
+.filtros-rec input[type=search]{min-width:260px}
+table.rec tbody tr{cursor:pointer}
+table.rec tbody tr:hover td{background:var(--tealbg)}
+table.rec td.txt{max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.pill.pendiente{background:#fff4e0;color:#a15c00}
+.pill.en_proceso{background:var(--tealbg);color:var(--teal-dark)}
+.pill.atendido{background:var(--okbg);color:var(--ok)}
+.pill.vencido{background:var(--negbg);color:var(--neg)}
+.form .detalle-rec{background:var(--pale);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:14px;line-height:1.5;max-height:260px;overflow:auto}
+.form .detalle-rec dt{font-weight:700;color:var(--navy);margin-top:6px}
+.form .detalle-rec dd{margin:0;white-space:pre-wrap}

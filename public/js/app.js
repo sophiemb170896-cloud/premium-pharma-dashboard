@@ -13,18 +13,19 @@ const MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
 const NIVEL = {pendiente: 0, lector: 1, editor: 2, admin: 3};
 const ROL_TXT = {pendiente: 'Pendiente', lector: 'Lector', editor: 'Editor', admin: 'Administrador'};
 const TABLA_TXT = {gastos_centro: 'Gastos por centro', resultados_mensuales: 'Resultados mensuales', periodos: 'Periodos',
-  centros_costo: 'Centros de costos', empresas: 'Empresas', perfiles: 'Usuarios', grupos_gasto: 'Grupos de gasto'};
+  centros_costo: 'Centros de costos', empresas: 'Empresas', perfiles: 'Usuarios', grupos_gasto: 'Grupos de gasto', reclamos: 'Reclamos'};
 const ACCION_TXT = {INSERT: 'Alta', UPDATE: 'Cambio', DELETE: 'Baja'};
 
 const st = {user: null, rol: null, empresas: [], grupos: [], centros: [], periodos: [], gastos: [], resultados: [],
-  ventas: [], flujo: [], cartera: [], actualizado: null,
+  ventas: [], flujo: [], cartera: [], reclamos: [], actualizado: null,
   empresaId: null, anio: null, mes: null, tab: 'resumen', sub: 'tsi'};
-const VISTAS = ['resumen', 'ventas', 'rentabilidad', 'flujo', 'cxc', 'cxp', 'admin', 'usuarios', 'auditoria'];
+const VISTAS = ['resumen', 'ventas', 'rentabilidad', 'flujo', 'cxc', 'cxp', 'reclamos', 'admin', 'usuarios', 'auditoria'];
 const TITULOS = {resumen: 'Dashboard Financiero', ventas: 'Ventas', rentabilidad: 'Rentabilidad', flujo: 'Flujo de Caja',
-  cxc: 'Cuentas por Cobrar', cxp: 'Cuentas por Pagar', admin: 'Administrar datos', usuarios: 'Usuarios', auditoria: 'Historial de cambios'};
+  cxc: 'Cuentas por Cobrar', cxp: 'Cuentas por Pagar', reclamos: 'Libro de Reclamaciones', admin: 'Administrar datos', usuarios: 'Usuarios', auditoria: 'Historial de cambios'};
 const SUBTITULOS = {resumen: 'Desempeño financiero y operativo de la compañía', ventas: 'Ventas netas por producto y tipo de cliente',
   rentabilidad: 'Estado de resultados y gastos por centro de costos', flujo: 'Movimientos de caja y bancos',
   cxc: 'Saldo pendiente de cobro por antigüedad', cxp: 'Saldo pendiente de pago por antigüedad',
+  reclamos: 'Reclamos y quejas recibidos en taga.com.pe, con su plazo de respuesta',
   admin: 'Importación desde TSI y corrección de datos', usuarios: 'Accesos y roles', auditoria: 'Quién cambió qué y cuándo'};
 const sel = {meses: new Set(), centros: new Set()};
 
@@ -238,8 +239,13 @@ function aniosEmpresa() {
   return a.length ? a : [new Date().getFullYear()];
 }
 
+async function cargarReclamos() {
+  const d = await db(sb.from('v_reclamos').select('*').order('fecha', {ascending: false}).limit(5000));
+  st.reclamos = d || [];
+}
+
 async function cargarDatos() {
-  if (st.empresaId === null) { Object.assign(st, {gastos: [], resultados: [], ventas: [], flujo: [], cartera: [], actualizado: null}); return true; }
+  if (st.empresaId === null) { Object.assign(st, {gastos: [], resultados: [], ventas: [], flujo: [], cartera: [], actualizado: null}); await cargarReclamos(); return true; }
   const e = st.empresaId;
   const [g, r, v, f, c, act] = await Promise.all([
     db(sb.from('v_gastos_centro').select('*').eq('empresa_id', e).eq('anio', st.anio)),
@@ -250,6 +256,7 @@ async function cargarDatos() {
     sb.rpc('ultima_actualizacion', {p_empresa_id: e})
   ]);
   if ([g, r, v, f, c].includes(null)) return false;
+  await cargarReclamos();
   const n = l => l.map(x => { const y = {...x}; ['ingresos', 'costo_ventas', 'utilidad_bruta', 'gastos_admin', 'gastos_venta', 'utilidad_operativa',
     'otros_ingresos_gastos', 'utilidad_antes_impuestos', 'impuesto_renta', 'utilidad_neta', 'depreciacion', 'ebitda', 'cantidad', 'venta', 'costo',
     'saldo_inicial', 'operativo', 'inversion', 'financiamiento', 'neto', 'saldo_final', 'importe'].forEach(k => { if (k in y) y[k] = Number(y[k]); }); return y; });
@@ -275,7 +282,7 @@ function irTab(tab) {
   document.querySelectorAll('#tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
   VISTAS.forEach(t => { $('t_' + t).hidden = t !== tab; });
   const e = empresa();
-  $('h_titulo').textContent = TITULOS[tab] + (e ? ' - ' + e.nombre_corto : '');
+  $('h_titulo').textContent = TITULOS[tab] + (e && tab !== 'reclamos' ? ' - ' + e.nombre_corto : '');
   $('h_sub').textContent = SUBTITULOS[tab];
   $('f_mes').hidden = !['resumen', 'cxc', 'cxp'].includes(tab);
   $('sel_anio').parentElement.hidden = ['admin', 'usuarios', 'auditoria'].includes(tab);
@@ -285,7 +292,7 @@ function irTab(tab) {
 function renderTab() {
   avisoPreliminar();
   ({resumen: renderResumen, ventas: renderVentas, rentabilidad: () => { renderEERR(); pintar(); }, flujo: renderFlujo,
-    cxc: () => renderCartera('cxc'), cxp: () => renderCartera('cxp'), admin: () => irSub(st.sub),
+    cxc: () => renderCartera('cxc'), cxp: () => renderCartera('cxp'), reclamos: renderReclamos, admin: () => irSub(st.sub),
     usuarios: renderUsuarios, auditoria: renderAuditoria})[st.tab]();
 }
 document.querySelectorAll('#tabs [data-tab]').forEach(b => b.addEventListener('click', () => {
@@ -791,21 +798,21 @@ function graficoFlujo(id, meses) {
   etiquetaFinal(svg, Math.min(pts[pts.length - 1][0], w - 30), pts[pts.length - 1][1], (u.f.neto / 1000).toFixed(1), '#17507e');
 }
 
-function graficoBarras(id, datos, color, etiqueta) {
+function graficoBarras(id, datos, color, etiqueta, fmt = soles, fmtCorto = corto) {
   const h = 240, ml = 44, mt = 18, mb = 34;
   if (!datos.length) return sinDatos(id, h);
   const {svg, w, ayuda} = lienzo(id, h, etiqueta);
-  const y = ejes(svg, w, h, Math.min(0, ...datos.map(r => r.valor)), Math.max(...datos.map(r => r.valor), 1), ml, mt, mb);
+  const y = ejes(svg, w, h, Math.min(0, ...datos.map(r => r.valor)), Math.max(...datos.map(r => r.valor), fmtCorto === corto ? 1 : 4), ml, mt, mb);
   const paso = (w - ml - 4) / datos.length, ancho = Math.min(paso * 0.65, 60);
   datos.forEach((r, i) => {
     const x = ml + i * paso + (paso - ancho) / 2;
     const g = nodo('g', {}, svg);
     nodo('rect', {x, width: ancho, y: y(Math.max(0, r.valor)), height: Math.abs(y(r.valor) - y(0)), rx: 2, fill: r.valor < 0 ? '#c62828' : color}, g);
-    if (ancho > 26) nodo('text', {x: x + ancho / 2, y: y(Math.max(0, r.valor)) - 4, 'text-anchor': 'middle'}, g, corto(r.valor));
+    if (ancho > 26) nodo('text', {x: x + ancho / 2, y: y(Math.max(0, r.valor)) - 4, 'text-anchor': 'middle'}, g, fmtCorto(r.valor));
     nodo('text', {x: x + ancho / 2, y: h - 18, 'text-anchor': 'middle'}, g, MESES[r.m - 1]);
     if (i === 0 || r.m === 1) nodo('text', {x: x + ancho / 2, y: h - 5, 'text-anchor': 'middle', style: 'font-weight:700'}, g, r.a);
     nodo('rect', {x, width: ancho, y: mt, height: h - mb - mt, fill: 'transparent'}, g);
-    ayuda(g, nomMes(r.a, r.m) + '\n' + soles(r.valor));
+    ayuda(g, nomMes(r.a, r.m) + '\n' + fmt(r.valor));
   });
 }
 
@@ -1018,6 +1025,129 @@ function renderCartera(vista) {
   meses.forEach(mm => celda(tr2, suma(carteraMes(tipo, a, mm), c => c.documentos)));
 }
 
+/* ======================= LIBRO DE RECLAMACIONES ======================= */
+const ESTADO_REC = {pendiente: 'Pendiente', en_proceso: 'En proceso', atendido: 'Atendido'};
+const diaTxt = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('es-PE', {day: '2-digit', month: '2-digit', year: 'numeric'}) : '—';
+const recVencido = r => r.estado !== 'atendido' && r.en_plazo === false;
+
+function filtrarReclamos(conEstado = true) {
+  const marca = $('r_marca').value, estado = $('r_estado').value, q = $('r_buscar').value.trim().toLowerCase();
+  return st.reclamos.filter(r => {
+    if (Number(r.fecha_dia.slice(0, 4)) !== st.anio) return false;
+    if (marca && r.marca !== marca) return false;
+    if (conEstado && estado === 'abiertos' && r.estado === 'atendido') return false;
+    if (conEstado && estado === 'vencidos' && !recVencido(r)) return false;
+    if (conEstado && estado === 'atendido' && r.estado !== 'atendido') return false;
+    if (q && ![r.codigo, r.nombre, r.correo, r.detalle, r.producto, r.nro_documento].some(t => (t || '').toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+
+function renderReclamos() {
+  // Marcas disponibles (por defecto Premium Pharma si existe)
+  const sm = $('r_marca'), previa = sm.dataset.listo ? sm.value : null;
+  const marcas = [...new Set(st.reclamos.map(r => r.marca))].sort();
+  sm.replaceChildren(el('option', {value: '', text: 'Todas'}), ...marcas.map(m => el('option', {value: m, text: m})));
+  sm.value = previa !== null && (previa === '' || marcas.includes(previa)) ? previa : (marcas.includes('Premium Pharma') ? 'Premium Pharma' : '');
+  sm.dataset.listo = '1';
+
+  const base = filtrarReclamos(false), lista = filtrarReclamos(true);
+  const abiertos = base.filter(r => r.estado !== 'atendido'), vencidos = base.filter(recVencido);
+  const atendidos = base.filter(r => r.estado === 'atendido');
+  const aTiempo = atendidos.filter(r => r.en_plazo).length;
+  const dias = atendidos.map(r => (new Date(r.fecha_respuesta + 'T12:00:00') - new Date(r.fecha_dia + 'T12:00:00')) / 864e5);
+  $('k_rtotal').textContent = base.length;
+  const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+  $('s_rtotal').textContent = plural(base.filter(r => r.tipo === 'reclamo').length, 'reclamo', 'reclamos') + ' · ' + plural(base.filter(r => r.tipo === 'queja').length, 'queja', 'quejas');
+  $('k_rpend').textContent = abiertos.length;
+  const proximo = abiertos.filter(r => !recVencido(r)).sort((a, b) => a.dias_restantes - b.dias_restantes)[0];
+  $('s_rpend').textContent = proximo ? 'el más próximo vence en ' + plural(proximo.dias_restantes, 'día hábil', 'días hábiles') : 'sin reclamos por atender';
+  $('k_rvenc').textContent = vencidos.length;
+  $('k_rvenc').style.color = vencidos.length ? 'var(--neg)' : '';
+  $('k_rtiempo').textContent = atendidos.length ? Math.round(aTiempo / atendidos.length * 100) + '%' : '—';
+  $('s_rtiempo').textContent = atendidos.length ? aTiempo + ' de ' + plural(atendidos.length, 'atendido', 'atendidos') : 'aún no hay atendidos';
+  $('k_rdias').textContent = dias.length ? (dias.reduce((a, b) => a + b, 0) / dias.length).toFixed(1) : '—';
+
+  const titMarca = $('r_marca').value || 'todas las marcas';
+  $('sg_rmes').textContent = 'Año ' + st.anio + ', ' + titMarca;
+  const hoy = new Date();
+  const ultimo = st.anio < hoy.getFullYear() ? 12 : hoy.getMonth() + 1;
+  graficoBarras('g_rmes', Array.from({length: ultimo}, (_, i) => ({a: st.anio, m: i + 1,
+    valor: base.filter(r => Number(r.fecha_dia.slice(5, 7)) === i + 1).length})), '#2573b4', 'Reclamos por mes',
+    v => v + (v === 1 ? ' reclamo' : ' reclamos'), v => String(v));
+
+  // Tabla por marca
+  $('sg_rmarca').textContent = 'Año ' + st.anio;
+  const t = $('tb_rmarca'); t.replaceChildren();
+  cabecera(t, ['<Marca', 'Total', 'Por atender', 'Vencidos', 'Atendidos']);
+  const cu = t.createTBody();
+  const delAnio = st.reclamos.filter(r => Number(r.fecha_dia.slice(0, 4)) === st.anio);
+  const porMarca = [...new Set(delAnio.map(r => r.marca))].sort();
+  porMarca.forEach(m => {
+    const l = delAnio.filter(r => r.marca === m), tr = cu.insertRow();
+    celda(tr, m, 'normal'); celda(tr, l.length); celda(tr, l.filter(r => r.estado !== 'atendido').length);
+    celda(tr, l.filter(recVencido).length, l.some(recVencido) ? 'neg' : ''); celda(tr, l.filter(r => r.estado === 'atendido').length);
+  });
+  if (!porMarca.length) celda(cu.insertRow(), 'Todavía no hay reclamos este año.');
+  else { const tr = cu.insertRow(); tr.className = 'total verde'; celda(tr, 'Total'); celda(tr, delAnio.length);
+    celda(tr, delAnio.filter(r => r.estado !== 'atendido').length); celda(tr, delAnio.filter(recVencido).length); celda(tr, delAnio.filter(r => r.estado === 'atendido').length); }
+
+  // Lista
+  const tb = $('tb_rec'); tb.replaceChildren();
+  cabecera(tb, ['<Código', '<Fecha', '<Marca', '<Tipo', '<Cliente', '<Detalle', '<Plazo', '<Estado']);
+  const cb = tb.createTBody();
+  lista.forEach(r => {
+    const tr = cb.insertRow();
+    tr.tabIndex = 0;
+    tr.addEventListener('click', () => abrirReclamo(r));
+    tr.addEventListener('keydown', ev => { if (ev.key === 'Enter') abrirReclamo(r); });
+    celda(tr, r.codigo, 'izq');
+    celda(tr, diaTxt(r.fecha_dia), 'izq');
+    celda(tr, r.marca, 'izq normal');
+    celda(tr, r.tipo === 'queja' ? 'Queja' : 'Reclamo', 'izq normal');
+    celda(tr, r.nombre, 'izq normal');
+    celda(tr, r.detalle, 'txt normal');
+    celda(tr, r.estado === 'atendido' ? (r.en_plazo ? 'Respondido a tiempo' : 'Respondido fuera de plazo')
+      : recVencido(r) ? 'Venció el ' + diaTxt(r.fecha_limite) : r.dias_restantes + ' días hábiles (vence ' + diaTxt(r.fecha_limite) + ')', 'izq normal');
+    celda(tr, el('span', {class: 'pill ' + (recVencido(r) ? 'vencido' : r.estado), text: recVencido(r) ? 'Vencido' : ESTADO_REC[r.estado]}), 'izq');
+  });
+  if (!lista.length) celda(cb.insertRow(), st.reclamos.length ? 'Ningún reclamo coincide con los filtros.' : 'Todavía no llegan reclamos del formulario web.');
+}
+['r_marca', 'r_estado'].forEach(id => $(id).addEventListener('change', () => renderReclamos()));
+$('r_buscar').addEventListener('input', () => renderReclamos());
+
+function abrirReclamo(r) {
+  const puede = nivel() >= NIVEL.editor;
+  const dl = el('dl', {class: 'detalle-rec'});
+  [['Código', r.codigo], ['Fecha', fecha(r.fecha)], ['Marca', r.marca], ['Tipo', r.tipo === 'queja' ? 'Queja' : 'Reclamo'],
+   ['Cliente', r.nombre], ['Documento', [r.tipo_documento, r.nro_documento].filter(Boolean).join(' ')], ['Correo', r.correo],
+   ['Teléfono', r.telefono], ['Domicilio', r.domicilio], ['Producto o servicio', r.producto],
+   ['Monto', r.monto !== null && r.monto !== undefined ? 'S/ ' + num2(r.monto) : ''], ['Detalle', r.detalle], ['Pedido del cliente', r.pedido],
+   ['Plazo de respuesta', diaTxt(r.fecha_limite)]]
+    .filter(([, v]) => v).forEach(([k, v]) => dl.append(el('dt', {text: k}), el('dd', {text: v})));
+  abrirForm({
+    titulo: 'Reclamo ' + r.codigo,
+    detalle: dl,
+    boton: puede ? 'Guardar' : 'Cerrar',
+    campos: [
+      {name: 'estado', label: 'Estado', type: 'select', value: r.estado, disabled: !puede,
+        options: Object.entries(ESTADO_REC).map(([value, text]) => ({value, text}))},
+      {name: 'fecha_respuesta', label: 'Fecha de respuesta', type: 'date', value: r.fecha_respuesta || '', disabled: !puede,
+        ayuda: 'Si marca Atendido y la deja vacía, se usa la fecha de hoy.'},
+      {name: 'respuesta', label: 'Respuesta enviada al cliente', type: 'textarea', value: r.respuesta || '', maxlength: 5000, disabled: !puede},
+      {name: 'notas', label: 'Notas internas', type: 'textarea', value: r.notas || '', maxlength: 2000, disabled: !puede}
+    ],
+    validar: v => v.fecha_respuesta && v.fecha_respuesta < r.fecha_dia ? 'La fecha de respuesta no puede ser anterior al reclamo.' : null,
+    guardar: async v => {
+      if (!puede) return true;
+      const ok = await dbCambio(sb.from('reclamos').update({estado: v.estado, fecha_respuesta: v.fecha_respuesta || null,
+        respuesta: v.respuesta || null, notas: v.notas || null}).eq('id', r.id).select('id'), 'Reclamo actualizado.');
+      if (ok) { await cargarReclamos(); renderReclamos(); }
+      return ok;
+    }
+  });
+}
+
 /* ========================= FORMULARIO GENERICO ======================= */
 let dlgCfg = null;
 function abrirForm(cfg) {
@@ -1027,6 +1157,7 @@ function abrirForm(cfg) {
   $('dlg_ok').textContent = cfg.boton || 'Guardar';
   const campos = $('dlg_campos');
   campos.replaceChildren();
+  if (cfg.detalle) campos.append(cfg.detalle);
   cfg.campos.forEach(c => {
     let input;
     if (c.type === 'select') {

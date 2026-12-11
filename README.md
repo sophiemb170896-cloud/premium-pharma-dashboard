@@ -80,3 +80,11 @@ Fuente: `ANALISIS HISTORICO PP.xlsx`, hoja Indicadores Mensuales, enero a octubr
 - Botón "Actualizar desde TSI" (editor/admin) con vista previa, y tarea diaria `importar-tsi-diario` (pg_cron, 11:00 UTC = 6:00 a.m. Lima).
 - Historial en la tabla `importaciones_tsi`; cada cambio además queda en `auditoria`.
 - El token del ERP se guarda solo como secreto `TSI_TOKEN` de Supabase (nunca en el repositorio).
+
+## Libro de Reclamaciones
+
+- El formulario de taga.com.pe (Contact Form 7, formulario 781) envía cada reclamo desde el servidor de WordPress a la Edge Function `recibir-reclamo` (sin JWT; exige el encabezado `x-reclamos-secret`).
+- La clave está en `private.config` (clave `reclamos_secret`). No se guarda en este repositorio; el fragmento PHP para WordPress se entrega aparte.
+- `public.registrar_reclamo` (solo `service_role`) asigna el correlativo anual `R-AAAA-NNNNNN`, calcula el plazo de 15 días hábiles (sin sábados, domingos ni feriados fijos; los feriados móviles van en `private.feriados`) e ignora reenvíos idénticos en 15 minutos.
+- `public.reclamos`: lectura con rol lector; editor y admin solo pueden cambiar estado, fecha y texto de respuesta y notas (trigger `fn_reclamo_campos`). Todo cambio queda en la auditoría.
+- `public.v_reclamos` agrega `dias_restantes` y `en_plazo` para la sección "Libro de Reclamaciones" del dashboard.

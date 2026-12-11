@@ -69,6 +69,7 @@
     <button type="button" data-tab="flujo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg><span>Flujo de Caja</span></button>
     <button type="button" data-tab="cxc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg><span>Cuentas por Cobrar</span></button>
     <button type="button" data-tab="cxp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18M7 15h4"/></svg><span>Cuentas por Pagar</span></button>
+    <button type="button" data-tab="reclamos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5zM9 9h6M9 13h6M9 17h3"/></svg><span>Libro de Reclamaciones</span></button>
     <div class="nav-sep" data-min="editor"></div>
     <button type="button" data-tab="admin" data-min="editor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Administrar datos</span></button>
     <button type="button" data-tab="usuarios" data-min="admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM17 11a3 3 0 1 0 0-6M3 20a6 6 0 0 1 12 0M15 14a6 6 0 0 1 6 6"/></svg><span>Usuarios</span></button>
@@ -280,6 +281,42 @@
   <section class="card">
     <h2>Evoluci&oacute;n por antig&uuml;edad (S/)</h2>
     <div class="scroll"><table id="tb_cxp"></table></div>
+  </section>
+</main>
+
+<main id="t_reclamos" class="vista" hidden>
+  <section class="card filtros-rec">
+    <div class="filtros">
+      <label>Marca<select id="r_marca"></select></label>
+      <label>Estado<select id="r_estado">
+        <option value="">Todos</option><option value="abiertos">Pendientes y en proceso</option>
+        <option value="vencidos">Vencidos</option><option value="atendido">Atendidos</option></select></label>
+      <label>Buscar<input id="r_buscar" type="search" placeholder="C&oacute;digo, nombre o texto" autocomplete="off"></label>
+    </div>
+  </section>
+  <section class="kpis">
+    <div class="kpi"><div class="kpi-t"><span class="kpi-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5zM9 9h6M9 13h6"/></svg></span>Reclamos del a&ntilde;o</div><div class="kpi-v" id="k_rtotal"></div><div class="kpi-s" id="s_rtotal"></div></div>
+    <div class="kpi"><div class="kpi-t"><span class="kpi-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18z"/></svg></span>Por atender</div><div class="kpi-v" id="k_rpend"></div><div class="kpi-s" id="s_rpend"></div></div>
+    <div class="kpi"><div class="kpi-t"><span class="kpi-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16.5v.5M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span>Vencidos</div><div class="kpi-v" id="k_rvenc"></div><div class="kpi-s">plazo de 15 d&iacute;as h&aacute;biles</div></div>
+    <div class="kpi"><div class="kpi-t"><span class="kpi-i pct">%</span>Atendidos a tiempo</div><div class="kpi-v" id="k_rtiempo"></div><div class="kpi-s" id="s_rtiempo"></div></div>
+    <div class="kpi"><div class="kpi-t"><span class="kpi-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM4 10h16M9 3v4M15 3v4"/></svg></span>D&iacute;as promedio de respuesta</div><div class="kpi-v" id="k_rdias"></div><div class="kpi-s">d&iacute;as calendario</div></div>
+  </section>
+  <section class="grid">
+    <div class="card">
+      <h2>Reclamos por mes</h2>
+      <p class="sub-g" id="sg_rmes"></p>
+      <div class="chart" id="g_rmes"></div>
+    </div>
+    <div class="card">
+      <h2>Por marca y estado</h2>
+      <p class="sub-g" id="sg_rmarca"></p>
+      <table class="aging" id="tb_rmarca"></table>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Reclamos</h2>
+    <p class="sub-g">Haga clic en un reclamo para ver el detalle y registrar la respuesta.</p>
+    <div class="scroll"><table id="tb_rec" class="rec"></table></div>
   </section>
 </main>
 
