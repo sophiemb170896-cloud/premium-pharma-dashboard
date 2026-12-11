@@ -665,7 +665,7 @@ function kpi(id, valor, texto) { $('k_' + id).textContent = valor === null || va
 function etiquetaFinal(svg, x, y, texto, color) {
   const w = texto.length * 7 + 12;
   nodo('rect', {x: x - w / 2, y: y - 24, width: w, height: 18, rx: 4, fill: color}, svg);
-  nodo('text', {x, y: y - 11, 'text-anchor': 'middle', style: 'fill:#fff;font-weight:700;font-size:11px'}, svg, texto);
+  nodo('text', {x, y: y - 11, 'text-anchor': 'middle', style: 'fill:#fff;font-weight:700;font-size:12px'}, svg, texto);
 }
 
 function graficoLineas(id, meses, series) {
@@ -700,7 +700,7 @@ function graficoBarrasH(id, items) {
   const fila = 30;
   const {svg, w, ayuda} = lienzo(id, items.length * fila + 26, 'Ventas por producto');
   const ml = Math.min(150, w * 0.4), mr = 46;
-  const maxCar = Math.floor((ml - 10) / 6.2);
+  const maxCar = Math.floor((ml - 10) / 6.8);
   const max = Math.max(...items.map(r => r.valor), 1);
   const t = marcas(0, max, 4), hi = t[t.length - 1];
   const x = v => ml + Math.max(0, v) / hi * (w - ml - mr);
@@ -739,7 +739,7 @@ function graficoDona(id, items, centro1, centro2) {
     const seg = nodo('path', {d: `M${x1},${y1} A${rad},${rad} 0 ${big} 1 ${x2},${y2} L${x3},${y3} A${rad - gros},${rad - gros} 0 ${big} 0 ${x4},${y4} Z`, fill: COLORES[i % COLORES.length], stroke: '#fff', 'stroke-width': 1.5}, svg);
     if (f >= 0.06) {
       const [tx, ty] = p((ang + a2) / 2, rad - gros / 2);
-      nodo('text', {x: tx, y: ty + 4, 'text-anchor': 'middle', style: 'fill:' + (i < 3 || i === 4 ? '#fff' : '#3c3d3b') + ';font-size:10.5px;font-weight:700'}, svg, (f * 100).toFixed(1) + '%');
+      nodo('text', {x: tx, y: ty + 4, 'text-anchor': 'middle', style: 'fill:' + (i < 3 || i === 4 ? '#fff' : '#3c3d3b') + ';font-size:11.5px;font-weight:700'}, svg, (f * 100).toFixed(1) + '%');
     }
     seg.addEventListener('pointermove', ev => {
       tip.hidden = false; tip.textContent = r.nombre + '\n' + soles(r.valor) + '\n' + pct(f);
@@ -749,9 +749,9 @@ function graficoDona(id, items, centro1, centro2) {
     seg.addEventListener('pointerleave', () => { tip.hidden = true; });
     ang = a2;
   });
-  nodo('text', {x: c, y: c - 12, 'text-anchor': 'middle', style: 'fill:#17507e;font-size:13px;font-weight:700'}, svg, 'S/');
-  nodo('text', {x: c, y: c + 6, 'text-anchor': 'middle', style: 'fill:#17507e;font-size:17px;font-weight:800'}, svg, centro1);
-  nodo('text', {x: c, y: c + 22, 'text-anchor': 'middle', style: 'fill:#6d6e6c;font-size:10.5px'}, svg, centro2);
+  nodo('text', {x: c, y: c - 12, 'text-anchor': 'middle', style: 'fill:#17507e;font-size:14.5px;font-weight:700'}, svg, 'S/');
+  nodo('text', {x: c, y: c + 6, 'text-anchor': 'middle', style: 'fill:#17507e;font-size:18.5px;font-weight:800'}, svg, centro1);
+  nodo('text', {x: c, y: c + 22, 'text-anchor': 'middle', style: 'fill:#6d6e6c;font-size:11.5px'}, svg, centro2);
   const leg = el('div', {class: 'dona-leg'});
   items.forEach((r, i) => leg.append(el('div', {}, el('span', {class: 'sw', style: 'background:' + COLORES[i % COLORES.length]}),
     el('span', {text: titulo(r.nombre)}), el('b', {text: pct(Math.max(0, r.valor) / total)}))));
