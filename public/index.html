@@ -130,14 +130,28 @@
 <!-- ---------- ADMINISTRAR ---------- -->
 <main id="t_admin" class="vista" hidden>
   <nav class="subtabs" id="subtabs">
-    <button type="button" data-sub="gastos" aria-selected="true">Gastos por centro</button>
+    <button type="button" data-sub="tsi" aria-selected="true">Importar desde TSI</button>
+    <button type="button" data-sub="gastos">Gastos por centro</button>
     <button type="button" data-sub="resultados">Resultados mensuales</button>
     <button type="button" data-sub="periodos">Periodos</button>
     <button type="button" data-sub="centros" data-min="admin">Centros de costos</button>
     <button type="button" data-sub="empresas" data-min="admin">Empresas</button>
   </nav>
 
-  <section id="s_gastos" class="card sub">
+  <section id="s_tsi" class="card sub">
+    <h2>Importar desde TSI</h2>
+    <p class="ayuda">Trae del ERP TSI (reporte "Cubo de contabilidad") los ingresos, el costo de ventas, los otros ingresos y gastos, y el gasto de cada cuenta 92, 94 y 95. La cuenta 95 del libro 79 (costo de ventas de mercadería) se suma al costo de ventas, igual que en el Excel. Los periodos cerrados no se modifican. Además se actualiza solo cada día a las 6:00 a.m.</p>
+    <div class="acciones izq">
+      <button type="button" class="btn" id="tsi_previa">Vista previa (no guarda)</button>
+      <button type="button" class="btn primario" id="tsi_importar">Actualizar desde TSI</button>
+      <span id="tsi_estado" class="ayuda"></span>
+    </div>
+    <div id="tsi_resultado"></div>
+    <h2 style="margin-top:18px">Historial de importaciones</h2>
+    <div class="scroll"><table id="tb_tsi"></table></div>
+  </section>
+
+  <section id="s_gastos" class="card sub" hidden>
     <h2>Gastos por centro de costos</h2>
     <div class="row">
       <label class="inline">Periodo <select id="g_periodo"></select></label>

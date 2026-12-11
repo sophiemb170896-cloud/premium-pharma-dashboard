@@ -17,7 +17,7 @@ const TABLA_TXT = {gastos_centro: 'Gastos por centro', resultados_mensuales: 'Re
 const ACCION_TXT = {INSERT: 'Alta', UPDATE: 'Cambio', DELETE: 'Baja'};
 
 const st = {user: null, rol: null, empresas: [], grupos: [], centros: [], periodos: [], gastos: [], resultados: [],
-  empresaId: null, anio: null, tab: 'dash', sub: 'gastos'};
+  empresaId: null, anio: null, tab: 'dash', sub: 'tsi'};
 const sel = {meses: new Set(), centros: new Set()};
 
 /* ---------------------------- utilidades ---------------------------- */
@@ -276,8 +276,8 @@ function irSub(sub) {
   if (sub !== st.sub && st.sub === 'gastos' && hayCambiosGastos() && !confirm('Hay cambios de gastos sin guardar. ¿Salir sin guardar?')) return;
   st.sub = sub;
   document.querySelectorAll('#subtabs [data-sub]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.sub === sub)));
-  ['gastos', 'resultados', 'periodos', 'centros', 'empresas'].forEach(s => { $('s_' + s).hidden = s !== sub; });
-  ({gastos: renderGastos, resultados: renderResultados, periodos: renderPeriodos, centros: renderCentros, empresas: renderEmpresas})[sub]();
+  ['tsi', 'gastos', 'resultados', 'periodos', 'centros', 'empresas'].forEach(s => { $('s_' + s).hidden = s !== sub; });
+  ({tsi: renderTsi, gastos: renderGastos, resultados: renderResultados, periodos: renderPeriodos, centros: renderCentros, empresas: renderEmpresas})[sub]();
 }
 document.querySelectorAll('#subtabs [data-sub]').forEach(b => b.addEventListener('click', () => irSub(b.dataset.sub)));
 
@@ -642,6 +642,83 @@ const cabecera = (tabla, cols) => { const tr = tabla.createTHead().insertRow(); 
 const celda = (tr, txt, clase) => { const td = tr.insertCell(); if (txt instanceof Node) td.append(txt); else td.textContent = txt ?? ''; if (clase) td.className = clase; return td; };
 const periodosEmpresa = () => st.periodos.filter(p => p.empresa_id === st.empresaId).sort((a, b) => b.anio - a.anio || b.mes - a.mes);
 const pillEstado = p => el('span', {class: 'pill ' + p.estado, text: p.estado === 'cerrado' ? 'Cerrado' : 'Abierto'});
+
+/* ========================= ADMIN: IMPORTAR TSI ======================== */
+const CONCEPTO_TXT = c => c.startsWith('Centro ') ? (st.centros.find(x => x.cuenta === c.slice(7))?.nombre || c) + ' (' + c.slice(7) + ')' : c;
+const valTxt = v => v === null || v === undefined ? '—' : typeof v === 'boolean' ? (v ? 'Sí' : 'No') : num2(v);
+
+async function renderTsi() {
+  let q = sb.from('importaciones_tsi').select('*').order('fecha', {ascending: false}).limit(30);
+  if (st.empresaId) q = q.eq('empresa_id', st.empresaId);
+  const data = await db(q);
+  if (data === null) return;
+  const t = $('tb_tsi');
+  t.replaceChildren();
+  cabecera(t, ['<Fecha', '<Origen', '<Usuario', '<Estado', 'Periodos', 'Cambios', '<Datos de TSI al', '<Mensaje']);
+  const cuerpo = t.createTBody();
+  data.forEach(i => {
+    const tr = cuerpo.insertRow();
+    celda(tr, fecha(i.fecha));
+    celda(tr, i.origen === 'automatico' ? 'Automático' : 'Manual', 'izq');
+    celda(tr, i.usuario_email || 'Sistema', 'izq normal');
+    celda(tr, el('span', {class: 'pill ' + (i.estado === 'ok' ? 'abierto' : 'cerrado'), text: {ok: 'Correcta', parcial: 'Con avisos', error: 'Error'}[i.estado]}), 'izq');
+    celda(tr, i.periodos_actualizados);
+    celda(tr, i.cambios);
+    celda(tr, i.fecha_datos_tsi ? fecha(i.fecha_datos_tsi) : '—', 'izq');
+    celda(tr, i.mensaje || '', 'cambios');
+  });
+  if (!data.length) celda(cuerpo.insertRow(), 'Todavía no hay importaciones.');
+}
+
+function mostrarResultadoTsi(r) {
+  const caja = $('tsi_resultado');
+  caja.replaceChildren();
+  const omit = (r.omitidos || []).length ? ' Periodos cerrados sin cambios: ' + r.omitidos.join(', ') + '.' : '';
+  const centros = (r.centros_creados || []).length ? ' Centros nuevos: ' + r.centros_creados.map(c => c.cuenta + ' ' + c.nombre).join(', ') + '.' : '';
+  caja.append(el('p', {class: 'msg ' + (r.simulado ? '' : 'ok'),
+    text: (r.simulado ? 'Vista previa (no se guardó nada): ' : 'Importación guardada: ') + r.total_cambios + ' cambios en ' +
+      r.periodos_procesados + ' periodos (' + r.periodos_creados + ' nuevos). Datos de TSI al ' +
+      (r.fecha_datos ? fecha(r.fecha_datos) : '—') + ', ' + num(r.filas_tsi || 0) + ' líneas del diario.' + omit + centros}));
+  (r.avisos || []).forEach(a => caja.append(el('p', {class: 'msg error', text: a.periodo + ': ' + a.aviso})));
+  if (!r.cambios?.length) return;
+  const t = el('table');
+  cabecera(t, ['<Periodo', '<Concepto', 'Antes', 'Después', 'Diferencia']);
+  const cuerpo = t.createTBody();
+  r.cambios.forEach(c => {
+    const tr = cuerpo.insertRow();
+    celda(tr, c.periodo);
+    celda(tr, CONCEPTO_TXT(c.concepto), 'izq normal');
+    celda(tr, valTxt(c.antes));
+    celda(tr, valTxt(c.despues));
+    const d = typeof c.despues === 'number' ? c.despues - (c.antes || 0) : null;
+    celda(tr, d === null ? '' : num2(d), d < 0 ? 'neg' : '');
+  });
+  caja.append(el('div', {class: 'scroll'}, t));
+}
+
+async function ejecutarTsi(simular) {
+  if (!simular && !confirm('¿Actualizar el dashboard con los datos de TSI?\nSe reemplazan los importes de los periodos abiertos; los cerrados no cambian. Todo queda en el historial.')) return;
+  const bs = [$('tsi_previa'), $('tsi_importar')];
+  bs.forEach(b => { b.disabled = true; });
+  $('tsi_estado').textContent = 'Leyendo TSI… puede tardar hasta un minuto.';
+  try {
+    const {data, error} = await sb.functions.invoke('importar-tsi', {body: {simular}});
+    if (error) {
+      let msg = error.message;
+      try { msg = (await error.context.json()).error || msg; } catch (_) { /* respuesta sin JSON */ }
+      toast(msg, true);
+      $('tsi_estado').textContent = '';
+      return;
+    }
+    mostrarResultadoTsi(data);
+    $('tsi_estado').textContent = 'Tomó ' + data.segundos + ' s.';
+    if (!simular) { toast('Datos de TSI importados.'); await recargarTodo(); }
+  } finally {
+    bs.forEach(b => { b.disabled = false; });
+  }
+}
+$('tsi_previa').addEventListener('click', () => ejecutarTsi(true));
+$('tsi_importar').addEventListener('click', () => ejecutarTsi(false));
 
 /* ======================= ADMIN: GASTOS POR CENTRO ===================== */
 let gastosFilas = [];  // filas existentes del periodo elegido

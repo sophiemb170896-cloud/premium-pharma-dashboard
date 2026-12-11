@@ -71,3 +71,12 @@ Fuente: `ANALISIS HISTORICO PP.xlsx`, hoja Indicadores Mensuales, enero a octubr
 - Abril: en el Excel esa línea no cuadra con sus componentes (≈ S/ 600); se respeta la línea del Excel.
 - Febrero: las cuentas de costo repiten las de enero; costo = ingresos − utilidad bruta.
 - Octubre: preliminar.
+
+## Importación desde TSI (ERP)
+
+- Edge Function `importar-tsi` (`supabase/functions/importar-tsi`): lee el reporte 9004 "Cubo de contabilidad" de `https://sql.api.gtsi.pe` y llama a `public.importar_tsi(...)`.
+- Reglas: ingresos = ventas netas + descuentos; costo de ventas = grupo COSTO DE VENTAS + cuenta 95 del libro 79; cuentas 92/94 → centros ADM y 95 → VTA (se crean solas si son nuevas); el resto de cuentas de resultados → otros ingresos y gastos. Se excluye el mes 0 (apertura). Un mes sin asiento de costo de ventas (libro 79) se marca preliminar.
+- Los periodos cerrados nunca se modifican. El impuesto a la renta y las notas no se tocan.
+- Botón "Actualizar desde TSI" (editor/admin) con vista previa, y tarea diaria `importar-tsi-diario` (pg_cron, 11:00 UTC = 6:00 a.m. Lima).
+- Historial en la tabla `importaciones_tsi`; cada cambio además queda en `auditoria`.
+- El token del ERP se guarda solo como secreto `TSI_TOKEN` de Supabase (nunca en el repositorio).
