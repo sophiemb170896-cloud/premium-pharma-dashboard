@@ -129,6 +129,29 @@ function agregarFlujo(filas: Fila[]) {
   return out;
 }
 
+// Saldo de cada cuenta 10 (caja y bancos) al cierre de cada mes
+function agregarSaldos(filas: Fila[]) {
+  const mov = new Map<string, number>(), nombres = new Map<string, string>(), anios = new Map<number, Set<string>>();
+  for (const r of filas) {
+    const c = String(r.CUENTA ?? '').trim();
+    if (!c.startsWith('10')) continue;
+    const anio = Number(r.PERIODO), k = `${anio}|${c}|${Number(r.MES)}`;
+    mov.set(k, (mov.get(k) ?? 0) + (Number(r.SALDO01) || 0));
+    nombres.set(c, String(r.DESCUENTA ?? c).trim());
+    if (!anios.has(anio)) anios.set(anio, new Set());
+    anios.get(anio)!.add(c);
+  }
+  const out = [];
+  for (const [anio, cuentas] of anios) for (const cuenta of cuentas) {
+    let saldo = mov.get(`${anio}|${cuenta}|0`) ?? 0;            // asiento de apertura
+    for (let mes = 1; mes <= 12; mes++) {
+      saldo += mov.get(`${anio}|${cuenta}|${mes}`) ?? 0;
+      if (Math.abs(saldo) >= 0.005) out.push({ anio, mes, cuenta, nombre: nombres.get(cuenta), saldo: r2(saldo) });
+    }
+  }
+  return out;
+}
+
 function fechaDe(v: unknown): Date | null {
   if (v === null || v === undefined || v === '') return null;
   if (v instanceof Date) return isNaN(v.getTime()) ? null : v;
@@ -249,7 +272,7 @@ Deno.serve(async (req) => {
     const { filas, formato } = await leerTSI(token, 9004, COL_CONTA);
     if (!filas.length) throw new Error('TSI devolvió el reporte de contabilidad vacío.');
     const { periodos, fecha } = agregar(filas);
-    const datos: Record<string, unknown> = { filas_tsi: filas.length, fecha_datos: fecha, formato, periodos, flujo: agregarFlujo(filas) };
+    const datos: Record<string, unknown> = { filas_tsi: filas.length, fecha_datos: fecha, formato, periodos, flujo: agregarFlujo(filas), saldos: agregarSaldos(filas) };
     const meses = periodos.map((p) => ({ anio: p.anio, mes: p.mes }));
     const avisos_tsi: string[] = [];
     // Reportes complementarios: si uno falla se conserva lo ya cargado y se avisa

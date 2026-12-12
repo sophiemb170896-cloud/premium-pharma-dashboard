@@ -17,13 +17,13 @@ const TABLA_TXT = {gastos_centro: 'Gastos por centro', resultados_mensuales: 'Re
 const ACCION_TXT = {INSERT: 'Alta', UPDATE: 'Cambio', DELETE: 'Baja'};
 
 const st = {user: null, rol: null, empresas: [], grupos: [], centros: [], periodos: [], gastos: [], resultados: [],
-  ventas: [], flujo: [], cartera: [], reclamos: [], actualizado: null,
+  ventas: [], flujo: [], saldos: [], cartera: [], reclamos: [], actualizado: null,
   empresaId: null, anio: null, mes: null, tab: 'resumen', sub: 'tsi'};
 const VISTAS = ['resumen', 'ventas', 'rentabilidad', 'flujo', 'cxc', 'cxp', 'reclamos', 'admin', 'usuarios', 'auditoria'];
 const TITULOS = {resumen: 'Dashboard Financiero', ventas: 'Ventas', rentabilidad: 'Rentabilidad', flujo: 'Flujo de Caja',
   cxc: 'Cuentas por Cobrar', cxp: 'Cuentas por Pagar', reclamos: 'Libro de Reclamaciones', admin: 'Administrar datos', usuarios: 'Usuarios', auditoria: 'Historial de cambios'};
 const SUBTITULOS = {resumen: 'Desempeño financiero y operativo de la compañía', ventas: 'Ventas netas por producto y tipo de cliente',
-  rentabilidad: 'Estado de resultados y gastos por centro de costos', flujo: 'Movimientos de caja y bancos',
+  rentabilidad: 'Estado de resultados y gastos por centro de costos', flujo: 'Saldos de caja y bancos (cuenta 10)',
   cxc: 'Saldo pendiente de cobro por antigüedad', cxp: 'Saldo pendiente de pago por antigüedad',
   reclamos: 'Reclamos y quejas recibidos en taga.com.pe, con su plazo de respuesta',
   admin: 'Importación desde TSI y corrección de datos', usuarios: 'Accesos y roles', auditoria: 'Quién cambió qué y cuándo'};
@@ -263,22 +263,23 @@ function aplicarModo() {
 }
 
 async function cargarDatos() {
-  if (st.empresaId === null) { Object.assign(st, {gastos: [], resultados: [], ventas: [], flujo: [], cartera: [], actualizado: null}); await cargarReclamos(); return true; }
+  if (st.empresaId === null) { Object.assign(st, {gastos: [], resultados: [], ventas: [], flujo: [], saldos: [], cartera: [], actualizado: null}); await cargarReclamos(); return true; }
   const e = st.empresaId;
-  const [g, r, v, f, c, act] = await Promise.all([
+  const [g, r, v, f, c, s, act] = await Promise.all([
     db(sb.from('v_gastos_centro').select('*').eq('empresa_id', e).eq('anio', st.anio)),
     db(sb.from('v_resultados_mensuales').select('*').eq('empresa_id', e).order('anio').order('mes')),
     db(sb.from('v_ventas_producto').select('anio,mes,producto,tipo_cliente,cantidad,venta,costo').eq('empresa_id', e).limit(10000)),
     db(sb.from('v_flujo_caja').select('*').eq('empresa_id', e).order('anio').order('mes')),
     db(sb.from('v_cartera').select('*').eq('empresa_id', e).limit(10000)),
+    db(sb.from('v_saldos_caja').select('*').eq('empresa_id', e).limit(10000)),
     sb.rpc('ultima_actualizacion', {p_empresa_id: e})
   ]);
-  if ([g, r, v, f, c].includes(null)) return false;
+  if ([g, r, v, f, c, s].includes(null)) return false;
   await cargarReclamos();
   const n = l => l.map(x => { const y = {...x}; ['ingresos', 'costo_ventas', 'utilidad_bruta', 'gastos_admin', 'gastos_venta', 'utilidad_operativa',
     'otros_ingresos_gastos', 'utilidad_antes_impuestos', 'impuesto_renta', 'utilidad_neta', 'depreciacion', 'ebitda', 'cantidad', 'venta', 'costo',
-    'saldo_inicial', 'operativo', 'inversion', 'financiamiento', 'neto', 'saldo_final', 'importe'].forEach(k => { if (k in y) y[k] = Number(y[k]); }); return y; });
-  Object.assign(st, {gastos: g, resultados: n(r), ventas: n(v), flujo: n(f), cartera: n(c), actualizado: act.data || null});
+    'saldo_inicial', 'operativo', 'inversion', 'financiamiento', 'neto', 'saldo_final', 'importe', 'saldo'].forEach(k => { if (k in y) y[k] = Number(y[k]); }); return y; });
+  Object.assign(st, {gastos: g, resultados: n(r), ventas: n(v), flujo: n(f), saldos: n(s), cartera: n(c), actualizado: act.data || null});
   return true;
 }
 
@@ -783,37 +784,38 @@ function graficoDona(id, items, centro1, centro2) {
   caja.append(leg, tip);
 }
 
-function graficoFlujo(id, meses) {
+// Cuentas 10 agrupadas por banco (BBVA MN y BBVA ME = BBVA)
+const COLOR_BANCO = {BBVA: '#2573b4', BCP: '#2bb5c9', Scotiabank: '#17507e', Otros: '#9d9d9c'};
+const bancoDe = s => /BBVA/i.test(s.nombre) ? 'BBVA' : /BCP|CREDITO/i.test(s.nombre) ? 'BCP' : /SCOTIA/i.test(s.nombre) ? 'Scotiabank' : 'Otros';
+const saldosMes = (a, m) => st.saldos.filter(s => s.anio === a && s.mes === m);
+function graficoSaldos(id, meses) {
   const h = 250, ml = 40, mt = 26, mb = 34, mr = 18;
-  const d = meses.map(([a, m]) => ({a, m, f: flujoMes(a, m)})).filter(x => x.f);
+  const d = meses.map(([a, m]) => ({a, m, l: saldosMes(a, m), f: flujoMes(a, m)})).filter(x => x.l.length && x.f);
+  const ley = $('ly_' + id);
+  ley.replaceChildren();
   if (!d.length) return sinDatos(id, h);
-  const {svg, w, ayuda} = lienzo(id, h, 'Flujo de caja por mes');
-  const SER = [['operativo', '#2573b4'], ['inversion', '#7fd3df'], ['financiamiento', '#c3e2ee']];
-  const pos = x => suma(SER, ([k]) => Math.max(0, x.f[k])) / 1000, neg = x => suma(SER, ([k]) => Math.min(0, x.f[k])) / 1000;
-  const y = ejes(svg, w - mr, h, Math.min(0, ...d.map(neg), ...d.map(x => x.f.neto / 1000)), Math.max(1, ...d.map(pos), ...d.map(x => x.f.neto / 1000)), ml, mt, mb);
-  const paso = (w - ml - mr) / d.length, ancho = Math.min(paso * 0.55, 34);
+  const {svg, w, ayuda} = lienzo(id, h, 'Saldo de caja y bancos por mes');
+  d.forEach(x => { x.b = Object.keys(COLOR_BANCO).map(b => [b, suma(x.l.filter(s => bancoDe(s) === b), s => s.saldo)]).filter(([, v]) => Math.abs(v) >= 0.005); });
+  Object.keys(COLOR_BANCO).filter(b => d.some(x => x.b.some(y => y[0] === b))).forEach(b =>
+    ley.append(el('span', {}, el('span', {class: 'sw', style: 'background:' + COLOR_BANCO[b]}), b === 'Otros' ? 'Fondos fijos y otros' : b)));
+  const y = ejes(svg, w - mr, h, Math.min(0, ...d.map(x => suma(x.b, ([, v]) => Math.min(0, v)) / 1000)),
+    Math.max(1, ...d.map(x => suma(x.b, ([, v]) => Math.max(0, v)) / 1000)), ml, mt, mb);
+  const paso = (w - ml - mr) / d.length, ancho = Math.min(paso * 0.62, 44);
   const cx = i => ml + i * paso + paso / 2;
   d.forEach((x, i) => {
     const g = nodo('g', {}, svg);
     let arriba = 0, abajo = 0;
-    SER.forEach(([k, color]) => {
-      const v = x.f[k] / 1000;
-      if (!v) return;
-      const desde = v > 0 ? arriba : abajo, hasta = desde + v;
-      nodo('rect', {x: cx(i) - ancho / 2, width: ancho, y: Math.min(y(desde), y(hasta)), height: Math.abs(y(desde) - y(hasta)), fill: color}, g);
+    x.b.forEach(([b, v0]) => {
+      const v = v0 / 1000, desde = v > 0 ? arriba : abajo, hasta = desde + v;
+      nodo('rect', {x: cx(i) - ancho / 2, width: ancho, y: Math.min(y(desde), y(hasta)), height: Math.abs(y(desde) - y(hasta)), fill: COLOR_BANCO[b]}, g);
       if (v > 0) arriba = hasta; else abajo = hasta;
     });
+    if (paso > 22) nodo('text', {x: cx(i), y: y(arriba) - 5, 'text-anchor': 'middle', style: 'font-weight:700'}, g, incognito ? '•••' : String(Math.round(x.f.saldo_final / 1000)));
     nodo('text', {x: cx(i), y: h - 18, 'text-anchor': 'middle'}, g, MESES[x.m - 1]);
     if (i === 0 || x.m === 1) nodo('text', {x: cx(i), y: h - 5, 'text-anchor': 'middle', style: 'font-weight:700'}, g, x.a);
     nodo('rect', {x: cx(i) - paso / 2, y: mt, width: paso, height: h - mt - mb, fill: 'transparent'}, g);
-    ayuda(g, nomMes(x.a, x.m) + '\nOperativo: ' + soles(x.f.operativo) + '\nInversión: ' + soles(x.f.inversion) + '\nFinanciamiento: ' + soles(x.f.financiamiento) +
-      '\nFlujo neto: ' + soles(x.f.neto) + '\nSaldo final de caja: ' + soles(x.f.saldo_final));
+    ayuda(g, nomMes(x.a, x.m) + '\n' + x.l.map(c => c.nombre + ': ' + soles(c.saldo)).join('\n') + '\nTotal: ' + soles(x.f.saldo_final));
   });
-  const pts = d.map((x, i) => [cx(i), y(x.f.neto / 1000)]);
-  nodo('path', {d: 'M' + pts.map(p => p.join(',')).join(' L'), fill: 'none', stroke: '#17507e', 'stroke-width': 2.5, 'pointer-events': 'none'}, svg);
-  pts.forEach(p => nodo('circle', {cx: p[0], cy: p[1], r: 3.5, fill: '#fff', stroke: '#17507e', 'stroke-width': 2, 'pointer-events': 'none'}, svg));
-  const u = d[d.length - 1];
-  etiquetaFinal(svg, Math.min(pts[pts.length - 1][0], w - 30), pts[pts.length - 1][1], dec1(u.f.neto / 1000), '#17507e');
 }
 
 function graficoBarras(id, datos, color, etiqueta, fmt = soles, fmtCorto = corto) {
@@ -869,7 +871,7 @@ function renderResumen() {
   kpi('ventas', v); const dv = variacion('ventas', v, vp);
   kpi('ub', r?.utilidad_bruta); variacion('ub', r?.utilidad_bruta, rp?.utilidad_bruta);
   kpi('ebitda', r?.ebitda); const de = variacion('ebitda', r?.ebitda, rp?.ebitda);
-  kpi('flujo', f?.neto); const df = variacion('flujo', f?.neto, fp?.neto);
+  kpi('flujo', f?.saldo_final); variacion('flujo', f?.saldo_final, fp?.saldo_final);
   kpi('cxc', cxc); variacion('cxc', cxc, cxcp);
   kpi('cxp', cxp); variacion('cxp', cxp, cxpp);
   kpi('mn', mn(r), x => pct(x)); variacion('mn', mn(r), mn(rp), true);
@@ -899,7 +901,7 @@ function renderResumen() {
   $('sg_cli').textContent = '% de ventas netas (' + nomMes(a, m) + ')';
   graficoDona('g_cli', clientes, v !== null ? miles(v) + ' mil' : '—', 'Ventas Netas');
 
-  graficoFlujo('g_flujo', ultimos(a, m, 12));
+  graficoSaldos('g_flujo', ultimos(a, m, 12));
   $('sg_aging').textContent = 'Al cierre de ' + nomMes(a, m);
   tablaAntiguedad('tb_aging', 'cobrar', a, m);
 
@@ -920,8 +922,7 @@ function renderResumen() {
   }
   if (r) li.push(['El EBITDA ' + (de === null ? 'fue de ' + soles(r.ebitda) : (de >= 0 ? 'aumentó ' : 'disminuyó ') + Math.abs(de).toFixed(1) + '%, a ' + soles(r.ebitda)) +
     ', con un margen de ' + (r.ingresos ? pct(r.ebitda / r.ingresos) : '—') + (rp && rp.ingresos ? ' (' + ((r.ebitda / r.ingresos - rp.ebitda / rp.ingresos) >= 0 ? '+' : '−') + Math.abs((r.ebitda / r.ingresos - rp.ebitda / rp.ingresos) * 100).toFixed(1) + ' p.p.)' : '') + '.']);
-  if (f) li.push(['El flujo de caja neto fue de ' + soles(f.neto) + (df === null ? '' : ' (' + (df >= 0 ? '+' : '−') + Math.abs(df).toFixed(1) + '%)') +
-    ', ' + (f.neto >= 0 ? 'fortaleciendo' : 'reduciendo') + ' la caja a ' + soles(f.saldo_final) + '.']);
+  if (f) li.push(['Caja y bancos cerró en ' + soles(f.saldo_final) + ', ' + soles(Math.abs(f.neto)) + (f.neto >= 0 ? ' más' : ' menos') + ' que el mes anterior.']);
   if (cxc) {
     const venc = suma(carteraMes('cobrar', a, m).filter(c => c.rango >= 2), c => c.importe);
     if (venc > 0) li.push(['El ' + pct(venc / cxc) + ' de las cuentas por cobrar (' + soles(venc) + ') tiene más de 30 días de vencido.', venc / cxc > 0.2 ? 'alerta' : '']);
@@ -974,25 +975,23 @@ function renderEERR() {
   const t = $('tb_eerr');
   t.replaceChildren();
   const res = st.resultados.filter(r => r.anio === st.anio).sort((x, y) => x.mes - y.mes);
-  cabecera(t, ['<Concepto', ...res.map(r => MESES[r.mes - 1] + (r.preliminar ? '*' : '')), 'Total']);
+  cabecera(t, ['<Concepto', ...res.flatMap(r => [MESES[r.mes - 1] + (r.preliminar ? '*' : ''), '%']), 'Total', '%']);
   const cuerpo = t.createTBody();
   const L = [['Ingresos', 'ingresos'], ['Costo de ventas', 'costo_ventas', -1], ['Utilidad bruta', 'utilidad_bruta', 1, 'subt'],
     ['Gastos administrativos', 'gastos_admin', -1], ['Gastos de venta', 'gastos_venta', -1], ['Utilidad operativa', 'utilidad_operativa', 1, 'subt'],
     ['Depreciación y amortización', 'depreciacion'], ['EBITDA', 'ebitda', 1, 'subt'], ['Otros ingresos y gastos', 'otros_ingresos_gastos'],
     ['Utilidad antes de impuestos', 'utilidad_antes_impuestos', 1, 'subt'], ['Impuesto a la renta', 'impuesto_renta', -1], ['Utilidad neta', 'utilidad_neta', 1, 'total'],
     ['Margen neto', null]];
-  // Importe y, debajo, su % sobre los ingresos del mismo mes (analisis vertical)
+  // Importe y, al costado, su % sobre los ingresos del mismo mes (analisis vertical)
   const ingTotal = suma(res, r => r.ingresos);
-  const conPct = (tr, v, ing) => celda(tr, num(v), v < 0 ? 'neg' : '').append(
-    el('span', {class: 'pct-ing', text: ing ? pct(v / ing + 0) : '—'}));
+  const conPct = (tr, v, ing) => { celda(tr, num(v), v < 0 ? 'neg' : ''); celda(tr, ing ? pct(v / ing + 0) : '—', 'pct-ing'); };
   L.forEach(([nom, k, signo = 1, clase]) => {
     const tr = cuerpo.insertRow();
     if (clase) tr.className = clase;
     celda(tr, nom, clase ? '' : 'normal');
     if (!k) {
-      res.forEach(r => celda(tr, r.ingresos ? pct(r.utilidad_neta / r.ingresos) : '—'));
-      const i = suma(res, r => r.ingresos);
-      celda(tr, i ? pct(suma(res, r => r.utilidad_neta) / i) : '—');
+      res.forEach(r => { celda(tr, ''); celda(tr, r.ingresos ? pct(r.utilidad_neta / r.ingresos) : '—', 'pct-ing'); });
+      celda(tr, ''); celda(tr, ingTotal ? pct(suma(res, r => r.utilidad_neta) / ingTotal) : '—', 'pct-ing');
       return;
     }
     res.forEach(r => conPct(tr, signo * r[k], r.ingresos));
@@ -1000,25 +999,32 @@ function renderEERR() {
   });
 }
 
-/* ---------- Flujo de caja ---------- */
+/* ---------- Flujo de caja: saldos de la cuenta 10 ---------- */
 function renderFlujo() {
   const a = st.anio;
   const d = st.flujo.filter(f => f.anio === a);
-  $('sg_flujo2').textContent = 'Año ' + a + ' (S/ miles)';
-  graficoFlujo('g_flujo2', d.map(f => [f.anio, f.mes]));
+  $('sg_flujo2').textContent = 'Año ' + a + ', saldo al cierre de cada mes (S/ miles)';
+  graficoSaldos('g_flujo2', d.map(f => [f.anio, f.mes]));
   const t = $('tb_flujo');
   t.replaceChildren();
-  cabecera(t, ['<Concepto', ...d.map(f => MESES[f.mes - 1]), 'Año']);
+  cabecera(t, ['<Cuenta', ...d.map(f => MESES[f.mes - 1])]);
   const cuerpo = t.createTBody();
-  [['Saldo inicial de caja', 'saldo_inicial', 'normal'], ['Operativo', 'operativo', 'normal'], ['Inversión', 'inversion', 'normal'],
-    ['Financiamiento', 'financiamiento', 'normal'], ['Flujo neto', 'neto', 'subt'], ['Saldo final de caja', 'saldo_final', 'total']].forEach(([nom, k, clase]) => {
+  const fila = (nom, valor, clase) => {
     const tr = cuerpo.insertRow();
-    if (clase !== 'normal') tr.className = clase;
-    celda(tr, nom, clase === 'normal' ? 'normal' : '');
-    d.forEach(f => celda(tr, num(f[k]), f[k] < 0 ? 'neg' : ''));
-    const anual = !d.length ? 0 : k === 'saldo_inicial' ? d[0][k] : k === 'saldo_final' ? d[d.length - 1][k] : suma(d, f => f[k]);
-    celda(tr, num(anual), anual < 0 ? 'neg' : '');
-  });
+    if (clase) tr.className = clase;
+    celda(tr, nom, clase ? '' : 'normal');
+    d.forEach(f => { const v = valor(f); celda(tr, num(v), v < 0 ? 'neg' : ''); });
+  };
+  const cuentas = new Map(st.saldos.filter(s => s.anio === a).map(s => [s.cuenta, s.nombre]));
+  const saldo = (f, si) => suma(saldosMes(a, f.mes).filter(si), s => s.saldo);
+  const lineas = si => [...cuentas].filter(([c]) => si(c)).sort(([x], [y]) => x.localeCompare(y))
+    .forEach(([c, nom]) => fila(nom + ' (' + c + ')', f => saldo(f, s => s.cuenta === c)));
+  const banco = c => c.startsWith('104');
+  lineas(banco);
+  fila('Total bancos', f => saldo(f, s => banco(s.cuenta)), 'subt');
+  lineas(c => !banco(c));
+  fila('Total caja y bancos', f => f.saldo_final, 'total');
+  fila('Variación del mes', f => f.neto);
 }
 
 /* ---------- Cuentas por cobrar / pagar ---------- */

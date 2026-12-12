@@ -199,5 +199,10 @@ table.rec td.txt{max-width:240px;white-space:nowrap;overflow:hidden;text-overflo
 .modo-incognito .vista:not(#t_reclamos) .chart svg,.modo-incognito .dona svg{filter:blur(7px);pointer-events:none}
 .modo-incognito .vista input[inputmode=decimal],.modo-incognito #dlg input[inputmode=decimal]{-webkit-text-security:disc}
 
-/* Estado de resultados: % sobre ingresos debajo de cada importe */
-.pct-ing{display:block;font-size:12.5px;font-weight:400;color:var(--gray);line-height:1.25}
+/* Estado de resultados: % sobre ingresos al costado de cada importe */
+#tb_eerr th,#tb_eerr td{padding:7px 5px}
+#tb_eerr th:first-child,#tb_eerr td:first-child{position:sticky;left:0;z-index:1;padding-left:8px;background:#fff}
+#tb_eerr th:first-child{background:var(--blue)}
+#tb_eerr tbody tr:nth-child(even) td:first-child{background:var(--rowalt)}
+#tb_eerr tr.subt td:first-child{background:var(--tealbg)}
+#tb_eerr td.pct-ing{font-size:12.5px;font-weight:400;color:var(--gray);border-right:1px solid var(--line);padding-right:8px}

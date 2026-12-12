@@ -103,7 +103,7 @@
     <div class="kpi"><div class="kpi-t"><span class="kpi-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7"/></svg></span>Ventas Netas</div><div class="kpi-v" id="k_ventas"></div><div class="kpi-d" id="d_ventas"></div><div class="kpi-s">vs. mes anterior</div></div>
     <div class="kpi"><div class="kpi-t"><span class="kpi-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5"/></svg></span>Utilidad Bruta</div><div class="kpi-v" id="k_ub"></div><div class="kpi-d" id="d_ub"></div><div class="kpi-s">vs. mes anterior</div></div>
     <div class="kpi"><div class="kpi-t"><span class="kpi-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12M9 20V8M14 20v-5M19 20V4"/></svg></span>EBITDA</div><div class="kpi-v" id="k_ebitda"></div><div class="kpi-d" id="d_ebitda"></div><div class="kpi-s">vs. mes anterior</div></div>
-    <div class="kpi"><div class="kpi-t"><span class="kpi-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5"/></svg></span>Flujo de Caja</div><div class="kpi-v" id="k_flujo"></div><div class="kpi-d" id="d_flujo"></div><div class="kpi-s">vs. mes anterior</div></div>
+    <div class="kpi"><div class="kpi-t"><span class="kpi-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5"/></svg></span>Caja y Bancos</div><div class="kpi-v" id="k_flujo"></div><div class="kpi-d" id="d_flujo"></div><div class="kpi-s">vs. mes anterior</div></div>
     <div class="kpi"><div class="kpi-t"><span class="kpi-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg></span>Cuentas por Cobrar</div><div class="kpi-v" id="k_cxc"></div><div class="kpi-d" id="d_cxc"></div><div class="kpi-s">vs. mes anterior</div></div>
     <div class="kpi"><div class="kpi-t"><span class="kpi-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18M7 15h4"/></svg></span>Cuentas por Pagar</div><div class="kpi-v" id="k_cxp"></div><div class="kpi-d" id="d_cxp"></div><div class="kpi-s">vs. mes anterior</div></div>
     <div class="kpi"><div class="kpi-t"><span class="kpi-i pct">%</span>Margen Neto</div><div class="kpi-v" id="k_mn"></div><div class="kpi-d" id="d_mn"></div><div class="kpi-s">vs. mes anterior</div></div>
@@ -131,14 +131,9 @@
   <section class="fila3">
     <div class="card">
       <h2>Flujo de Caja</h2>
-      <p class="sub-g">Evoluci&oacute;n mensual (S/ miles)</p>
+      <p class="sub-g">Saldo de caja y bancos al cierre de cada mes (S/ miles)</p>
       <div class="chart" id="g_flujo"></div>
-      <div class="legend centro">
-        <span><span class="sw" style="background:#2573b4"></span>Operativo</span>
-        <span><span class="sw" style="background:#7fd3df"></span>Inversi&oacute;n</span>
-        <span><span class="sw" style="background:#c3e2ee"></span>Financiamiento</span>
-        <span><span class="ln" style="background:#17507e"></span>Flujo neto</span>
-      </div>
+      <div class="legend centro" id="ly_g_flujo"></div>
     </div>
     <div class="card">
       <h2>Antig&uuml;edad de Cuentas por Cobrar</h2>
@@ -155,7 +150,7 @@
     <summary>De d&oacute;nde sale cada cifra</summary>
     <p><b>Ventas netas</b>, gr&aacute;ficos de producto y tipo de cliente: cubo de ventas de TSI (facturas, boletas y notas de d&eacute;bito menos notas de cr&eacute;dito, sin IGV). Puede diferir de los ingresos contables por fechas de registro y descuentos.</p>
     <p><b>Utilidad bruta, EBITDA y margen neto</b>: contabilidad de TSI. EBITDA = utilidad operativa + depreciaci&oacute;n y amortizaci&oacute;n (cuentas 68). Margen neto = utilidad neta / ingresos contables.</p>
-    <p><b>Flujo de caja</b>: movimientos de caja y bancos (cuenta 10). Inversi&oacute;n = asientos contra activos fijos e intangibles (30-35); financiamiento = pr&eacute;stamos, relacionadas y capital (45, 47, 50, 52, 59); el resto es operativo.</p>
+    <p><b>Caja y bancos (flujo de caja)</b>: saldo contable de la cuenta 10 al cierre del mes. La variaci&oacute;n del mes es el saldo final menos el del mes anterior.</p>
     <p><b>Cuentas por cobrar y por pagar</b>: documentos pendientes al cierre del mes (cubos de cobranza y pagos de TSI), incluye anticipos y notas de cr&eacute;dito.</p>
   </details>
 </main>
@@ -185,7 +180,7 @@
 <main id="t_rentabilidad" class="vista" hidden>
   <section class="card">
     <h2>Estado de resultados (S/)</h2>
-    <p class="sub-g">Contabilidad de TSI, por mes. Debajo de cada importe: % sobre los ingresos del mes</p>
+    <p class="sub-g">Contabilidad de TSI, por mes. Al costado de cada importe: % sobre los ingresos del mes</p>
     <div class="scroll"><table id="tb_eerr"></table></div>
   </section>
 
@@ -232,18 +227,14 @@
 <!-- ---------- FLUJO DE CAJA ---------- -->
 <main id="t_flujo" class="vista" hidden>
   <section class="card">
-    <h2>Flujo de caja por mes</h2>
+    <h2>Saldo de caja y bancos por mes</h2>
     <p class="sub-g" id="sg_flujo2"></p>
     <div class="chart" id="g_flujo2"></div>
-    <div class="legend centro">
-      <span><span class="sw" style="background:#2573b4"></span>Operativo</span>
-      <span><span class="sw" style="background:#7fd3df"></span>Inversi&oacute;n</span>
-      <span><span class="sw" style="background:#c3e2ee"></span>Financiamiento</span>
-      <span><span class="ln" style="background:#17507e"></span>Flujo neto</span>
-    </div>
+    <div class="legend centro" id="ly_g_flujo2"></div>
   </section>
   <section class="card">
-    <h2>Detalle (S/)</h2>
+    <h2>Saldos por cuenta al cierre de cada mes (S/)</h2>
+    <p class="sub-g">Cuenta 10 de la contabilidad de TSI. Las cuentas en d&oacute;lares (ME) se muestran en soles.</p>
     <div class="scroll"><table id="tb_flujo"></table></div>
   </section>
 </main>
