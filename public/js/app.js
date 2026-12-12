@@ -981,6 +981,10 @@ function renderEERR() {
     ['Depreciación y amortización', 'depreciacion'], ['EBITDA', 'ebitda', 1, 'subt'], ['Otros ingresos y gastos', 'otros_ingresos_gastos'],
     ['Utilidad antes de impuestos', 'utilidad_antes_impuestos', 1, 'subt'], ['Impuesto a la renta', 'impuesto_renta', -1], ['Utilidad neta', 'utilidad_neta', 1, 'total'],
     ['Margen neto', null]];
+  // Importe y, debajo, su % sobre los ingresos del mismo mes (analisis vertical)
+  const ingTotal = suma(res, r => r.ingresos);
+  const conPct = (tr, v, ing) => celda(tr, num(v), v < 0 ? 'neg' : '').append(
+    el('span', {class: 'pct-ing', text: ing ? pct(v / ing + 0) : '—'}));
   L.forEach(([nom, k, signo = 1, clase]) => {
     const tr = cuerpo.insertRow();
     if (clase) tr.className = clase;
@@ -991,9 +995,8 @@ function renderEERR() {
       celda(tr, i ? pct(suma(res, r => r.utilidad_neta) / i) : '—');
       return;
     }
-    res.forEach(r => { const v = signo * r[k]; celda(tr, num(v), v < 0 ? 'neg' : ''); });
-    const tot = signo * suma(res, r => r[k]);
-    celda(tr, num(tot), tot < 0 ? 'neg' : '');
+    res.forEach(r => conPct(tr, signo * r[k], r.ingresos));
+    conPct(tr, signo * suma(res, r => r[k]), ingTotal);
   });
 }
 

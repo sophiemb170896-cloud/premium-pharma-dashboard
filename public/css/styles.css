@@ -198,3 +198,6 @@ table.rec td.txt{max-width:240px;white-space:nowrap;overflow:hidden;text-overflo
 .modo-incognito .btn.modo{background:#a15c00;border-color:#a15c00;color:#fff}
 .modo-incognito .vista:not(#t_reclamos) .chart svg,.modo-incognito .dona svg{filter:blur(7px);pointer-events:none}
 .modo-incognito .vista input[inputmode=decimal],.modo-incognito #dlg input[inputmode=decimal]{-webkit-text-security:disc}
+
+/* Estado de resultados: % sobre ingresos debajo de cada importe */
+.pct-ing{display:block;font-size:12.5px;font-weight:400;color:var(--gray);line-height:1.25}
