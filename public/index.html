@@ -6,7 +6,7 @@
 <title>Dashboard Premium Pharma</title>
 <link rel="icon" type="image/png" href="img/favicon.png">
 <meta name="theme-color" content="#2bb5c9">
-<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/styles.css?v=20261221">
 </head>
 <body>
 <div class="pp">
@@ -66,6 +66,7 @@
     <button type="button" data-tab="resumen" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Resumen Financiero</span></button>
     <button type="button" data-tab="ventas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Ventas</span></button>
     <button type="button" data-tab="rentabilidad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5"/></svg><span>Rentabilidad</span></button>
+    <button type="button" data-tab="gestion"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 1 9-9M12 7v5l3 2M17 17l4 4"/></svg><span>Indicadores</span></button>
     <button type="button" data-tab="flujo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg><span>Flujo de Caja</span></button>
     <button type="button" data-tab="cxc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg><span>Cuentas por Cobrar</span></button>
     <button type="button" data-tab="cxp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18M7 15h4"/></svg><span>Cuentas por Pagar</span></button>
@@ -222,6 +223,60 @@
     <div class="scroll"><table id="matriz"></table></div>
   </section>
   <p id="notas_periodos" class="ayuda"></p>
+</main>
+
+<!-- ---------- INDICADORES DE GESTION ---------- -->
+<main id="t_gestion" class="vista" hidden>
+  <p class="sub-g" id="sg_gestion_k"></p>
+  <section class="kpis">
+    <div class="kpi"><div class="kpi-t">Plazo de inmovilizaci&oacute;n de existencias</div><div class="kpi-v" id="k_dio"></div><div class="kpi-d" id="d_dio"></div><div class="kpi-s">vs. mes anterior</div></div>
+    <div class="kpi"><div class="kpi-t">Plazo promedio de cobranza</div><div class="kpi-v" id="k_dso"></div><div class="kpi-d" id="d_dso"></div><div class="kpi-s">vs. mes anterior</div></div>
+    <div class="kpi"><div class="kpi-t">Plazo promedio de pago</div><div class="kpi-v" id="k_dpo"></div><div class="kpi-d" id="d_dpo"></div><div class="kpi-s">vs. mes anterior</div></div>
+    <div class="kpi"><div class="kpi-t">Ciclo de conversi&oacute;n del efectivo</div><div class="kpi-v" id="k_cce"></div><div class="kpi-d" id="d_cce"></div><div class="kpi-s">inventario + cobranza &minus; pago</div></div>
+  </section>
+  <section class="kpis">
+    <div class="kpi"><div class="kpi-t">Margen bruto</div><div class="kpi-v" id="k_gmb"></div><div class="kpi-d" id="d_gmb"></div><div class="kpi-s">vs. mes anterior</div></div>
+    <div class="kpi"><div class="kpi-t">Margen operativo</div><div class="kpi-v" id="k_gmo"></div><div class="kpi-d" id="d_gmo"></div><div class="kpi-s">vs. mes anterior</div></div>
+    <div class="kpi"><div class="kpi-t">Margen EBITDA</div><div class="kpi-v" id="k_gme"></div><div class="kpi-d" id="d_gme"></div><div class="kpi-s">vs. mes anterior</div></div>
+    <div class="kpi"><div class="kpi-t">Margen neto</div><div class="kpi-v" id="k_gmn"></div><div class="kpi-d" id="d_gmn"></div><div class="kpi-s">vs. mes anterior</div></div>
+  </section>
+  <section class="grid">
+    <div class="card">
+      <h2>Plazos promedio (d&iacute;as)</h2>
+      <p class="sub-g">&Uacute;ltimos 12 meses</p>
+      <div class="chart" id="g_dias"></div>
+      <div class="legend centro">
+        <span><span class="ln" style="background:#2573b4"></span>Inventario</span>
+        <span><span class="ln" style="background:#2bb5c9"></span>Cobranza</span>
+        <span><span class="ln" style="background:#9d9d9c"></span>Pago</span>
+        <span><span class="ln" style="background:#17507e"></span>Ciclo de caja</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>M&aacute;rgenes sobre ingresos (%)</h2>
+      <p class="sub-g">&Uacute;ltimos 12 meses</p>
+      <div class="chart" id="g_margenes"></div>
+      <div class="legend centro">
+        <span><span class="ln" style="background:#2573b4"></span>Bruto</span>
+        <span><span class="ln" style="background:#2bb5c9"></span>Operativo</span>
+        <span><span class="ln" style="background:#9d9d9c"></span>EBITDA</span>
+        <span><span class="ln" style="background:#17507e"></span>Neto</span>
+      </div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Indicadores por mes</h2>
+    <p class="sub-g">* Mes preliminar: TSI a&uacute;n no tiene el costo de ventas, por eso los d&iacute;as de inventario y de pago no se calculan y los m&aacute;rgenes se ven m&aacute;s altos.</p>
+    <div class="scroll"><table id="tb_gestion"></table></div>
+  </section>
+  <details>
+    <summary>C&oacute;mo se calcula cada indicador</summary>
+    <p><b>Plazo de inmovilizaci&oacute;n de existencias</b> = existencias promedio / costo de ventas del mes &times; d&iacute;as del mes. Existencias: cuentas 20 a 28.</p>
+    <p><b>Plazo promedio de cobranza</b> = cuentas por cobrar comerciales promedio / ingresos del mes &times; d&iacute;as del mes. Cuenta 12 sin anticipos de clientes (122).</p>
+    <p><b>Plazo promedio de pago</b> = cuentas por pagar comerciales promedio / costo de ventas del mes &times; d&iacute;as del mes. Cuenta 42 sin anticipos a proveedores (422).</p>
+    <p><b>Ciclo de conversi&oacute;n del efectivo</b> = inventario + cobranza &minus; pago: d&iacute;as que la caja tarda en volver desde que se paga la mercader&iacute;a hasta que se cobra la venta.</p>
+    <p>Promedio = (saldo al cierre del mes anterior + saldo al cierre del mes) / 2. La columna <b>A&ntilde;o</b> usa el promedio de los meses y los flujos acumulados, solo de meses cerrados (sin los preliminares). Margen EBITDA = margen operativo + depreciaci&oacute;n; hoy TSI no registra depreciaci&oacute;n, por eso son iguales. Las cuentas 12 y 42 incluyen IGV y los ingresos y el costo no, as&iacute; que cobranza y pago salen algo m&aacute;s altos que sin IGV. Fuente: contabilidad de TSI.</p>
+  </details>
 </main>
 
 <!-- ---------- FLUJO DE CAJA ---------- -->
@@ -432,6 +487,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="js/config.js"></script>
-<script src="js/app.js"></script>
+<script src="js/app.js?v=20261221"></script>
 </body>
 </html>

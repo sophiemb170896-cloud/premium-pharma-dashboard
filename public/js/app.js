@@ -17,13 +17,13 @@ const TABLA_TXT = {gastos_centro: 'Gastos por centro', resultados_mensuales: 'Re
 const ACCION_TXT = {INSERT: 'Alta', UPDATE: 'Cambio', DELETE: 'Baja'};
 
 const st = {user: null, rol: null, empresas: [], grupos: [], centros: [], periodos: [], gastos: [], resultados: [],
-  ventas: [], flujo: [], saldos: [], cartera: [], reclamos: [], actualizado: null,
+  ventas: [], flujo: [], saldos: [], gestion: [], cartera: [], reclamos: [], actualizado: null,
   empresaId: null, anio: null, mes: null, tab: 'resumen', sub: 'tsi'};
-const VISTAS = ['resumen', 'ventas', 'rentabilidad', 'flujo', 'cxc', 'cxp', 'reclamos', 'admin', 'usuarios', 'auditoria'];
-const TITULOS = {resumen: 'Dashboard Financiero', ventas: 'Ventas', rentabilidad: 'Rentabilidad', flujo: 'Flujo de Caja',
+const VISTAS = ['resumen', 'ventas', 'rentabilidad', 'gestion', 'flujo', 'cxc', 'cxp', 'reclamos', 'admin', 'usuarios', 'auditoria'];
+const TITULOS = {resumen: 'Dashboard Financiero', ventas: 'Ventas', rentabilidad: 'Rentabilidad', gestion: 'Indicadores de Gestión', flujo: 'Flujo de Caja',
   cxc: 'Cuentas por Cobrar', cxp: 'Cuentas por Pagar', reclamos: 'Libro de Reclamaciones', admin: 'Administrar datos', usuarios: 'Usuarios', auditoria: 'Historial de cambios'};
 const SUBTITULOS = {resumen: 'Desempeño financiero y operativo de la compañía', ventas: 'Ventas netas por producto y tipo de cliente',
-  rentabilidad: 'Estado de resultados y gastos por centro de costos', flujo: 'Saldos de caja y bancos (cuenta 10)',
+  rentabilidad: 'Estado de resultados y gastos por centro de costos', gestion: 'Plazos de inventario, cobranza y pago, ciclo de caja y márgenes', flujo: 'Saldos de caja y bancos (cuenta 10)',
   cxc: 'Saldo pendiente de cobro por antigüedad', cxp: 'Saldo pendiente de pago por antigüedad',
   reclamos: 'Reclamos y quejas recibidos en taga.com.pe, con su plazo de respuesta',
   admin: 'Importación desde TSI y corrección de datos', usuarios: 'Accesos y roles', auditoria: 'Quién cambió qué y cuándo'};
@@ -263,23 +263,24 @@ function aplicarModo() {
 }
 
 async function cargarDatos() {
-  if (st.empresaId === null) { Object.assign(st, {gastos: [], resultados: [], ventas: [], flujo: [], saldos: [], cartera: [], actualizado: null}); await cargarReclamos(); return true; }
+  if (st.empresaId === null) { Object.assign(st, {gastos: [], resultados: [], ventas: [], flujo: [], saldos: [], gestion: [], cartera: [], actualizado: null}); await cargarReclamos(); return true; }
   const e = st.empresaId;
-  const [g, r, v, f, c, s, act] = await Promise.all([
+  const [g, r, v, f, c, s, sg, act] = await Promise.all([
     db(sb.from('v_gastos_centro').select('*').eq('empresa_id', e).eq('anio', st.anio)),
     db(sb.from('v_resultados_mensuales').select('*').eq('empresa_id', e).order('anio').order('mes')),
     db(sb.from('v_ventas_producto').select('anio,mes,producto,tipo_cliente,cantidad,venta,costo').eq('empresa_id', e).limit(10000)),
     db(sb.from('v_flujo_caja').select('*').eq('empresa_id', e).order('anio').order('mes')),
     db(sb.from('v_cartera').select('*').eq('empresa_id', e).limit(10000)),
     db(sb.from('v_saldos_caja').select('*').eq('empresa_id', e).limit(10000)),
+    db(sb.from('v_saldos_gestion').select('*').eq('empresa_id', e).order('anio').order('mes')),
     sb.rpc('ultima_actualizacion', {p_empresa_id: e})
   ]);
-  if ([g, r, v, f, c, s].includes(null)) return false;
+  if ([g, r, v, f, c, s, sg].includes(null)) return false;
   await cargarReclamos();
   const n = l => l.map(x => { const y = {...x}; ['ingresos', 'costo_ventas', 'utilidad_bruta', 'gastos_admin', 'gastos_venta', 'utilidad_operativa',
     'otros_ingresos_gastos', 'utilidad_antes_impuestos', 'impuesto_renta', 'utilidad_neta', 'depreciacion', 'ebitda', 'cantidad', 'venta', 'costo',
-    'saldo_inicial', 'operativo', 'inversion', 'financiamiento', 'neto', 'saldo_final', 'importe', 'saldo'].forEach(k => { if (k in y) y[k] = Number(y[k]); }); return y; });
-  Object.assign(st, {gastos: g, resultados: n(r), ventas: n(v), flujo: n(f), saldos: n(s), cartera: n(c), actualizado: act.data || null});
+    'saldo_inicial', 'operativo', 'inversion', 'financiamiento', 'neto', 'saldo_final', 'importe', 'saldo', 'existencias', 'cxc', 'cxp'].forEach(k => { if (k in y) y[k] = Number(y[k]); }); return y; });
+  Object.assign(st, {gastos: g, resultados: n(r), ventas: n(v), flujo: n(f), saldos: n(s), gestion: n(sg), cartera: n(c), actualizado: act.data || null});
   return true;
 }
 
@@ -303,14 +304,14 @@ function irTab(tab) {
   const e = empresa();
   $('h_titulo').textContent = TITULOS[tab] + (e && tab !== 'reclamos' ? ' - ' + e.nombre_corto : '');
   $('h_sub').textContent = SUBTITULOS[tab];
-  $('f_mes').hidden = !['resumen', 'cxc', 'cxp'].includes(tab);
+  $('f_mes').hidden = !['resumen', 'gestion', 'cxc', 'cxp'].includes(tab);
   $('sel_anio').parentElement.hidden = ['admin', 'usuarios', 'auditoria'].includes(tab);
   window.scrollTo(0, 0);
   renderTab();
 }
 function renderTab() {
   avisoPreliminar();
-  ({resumen: renderResumen, ventas: renderVentas, rentabilidad: () => { renderEERR(); pintar(); }, flujo: renderFlujo,
+  ({resumen: renderResumen, ventas: renderVentas, rentabilidad: () => { renderEERR(); pintar(); }, gestion: renderGestion, flujo: renderFlujo,
     cxc: () => renderCartera('cxc'), cxp: () => renderCartera('cxp'), reclamos: renderReclamos, admin: () => irSub(st.sub),
     usuarios: renderUsuarios, auditoria: renderAuditoria})[st.tab]();
 }
@@ -667,7 +668,7 @@ const titulo = t => String(t).toLowerCase().replace(/(^|[\s(\-])\p{L}/gu, c => c
 function avisoPreliminar() {
   const caja = $('aviso_prelim');
   const p = st.mes && periodoDe(st.anio, st.mes);
-  const mostrar = ['resumen', 'cxc', 'cxp'].includes(st.tab) && p && p.preliminar;
+  const mostrar = ['resumen', 'gestion', 'cxc', 'cxp'].includes(st.tab) && p && p.preliminar;
   caja.hidden = !mostrar;
   if (mostrar) caja.textContent = nomMes(st.anio, st.mes) + ' tiene cifras preliminares: en TSI todavía no está registrado el asiento de costo de ventas del mes, por eso la utilidad puede verse más alta de lo real.';
 }
@@ -694,12 +695,13 @@ function etiquetaFinal(svg, x, y, texto, color) {
   nodo('text', {x, y: y - 11, 'text-anchor': 'middle', style: 'fill:#fff;font-weight:700;font-size:12px'}, svg, texto);
 }
 
-function graficoLineas(id, meses, series) {
+const FMT_MILES = {eje: corto, etiqueta: dec1, ayuda: v => 'S/ ' + num(v * 1000)};
+function graficoLineas(id, meses, series, fmt = FMT_MILES) {
   const h = 240, ml = 40, mt = 26, mb = 34, mr = 18;
   const vals = series.flatMap(s => s.valores.filter(v => v !== null));
   if (!vals.length) return sinDatos(id, h);
   const {svg, w, ayuda} = lienzo(id, h, series.map(s => s.nombre).join(' y ') + ' por mes');
-  const y = ejes(svg, w - mr, h, Math.min(0, ...vals), Math.max(...vals, 1), ml, mt, mb);
+  const y = ejes(svg, w - mr, h, Math.min(0, ...vals), Math.max(...vals, 1), ml, mt, mb, fmt.eje);
   const paso = (w - ml - mr - 20) / Math.max(meses.length - 1, 1);
   const x = i => ml + 10 + i * paso;
   meses.forEach(([a, m], i) => {
@@ -712,12 +714,12 @@ function graficoLineas(id, meses, series) {
     nodo('path', {d, fill: 'none', stroke: s.color, 'stroke-width': 2.5}, svg);
     pts.forEach((p, i) => { if (p) nodo('circle', {cx: p[0], cy: p[1], r: 3.5, fill: '#fff', stroke: s.color, 'stroke-width': 2}, svg); });
     const u = s.valores.map((v, i) => [v, i]).filter(([v]) => v !== null).pop();
-    if (u) etiquetaFinal(svg, Math.min(x(u[1]), w - 30), y(u[0]), dec1(u[0]), s.color);
+    if (u) etiquetaFinal(svg, Math.min(x(u[1]), w - 30), y(u[0]), fmt.etiqueta(u[0]), s.color);
   });
   meses.forEach(([a, m], i) => {
     const g = nodo('g', {}, svg);
     nodo('rect', {x: x(i) - paso / 2, y: mt, width: paso, height: h - mt - mb, fill: 'transparent'}, g);
-    ayuda(g, nomMes(a, m) + series.map(s => '\n' + s.nombre + ': ' + (s.valores[i] === null ? '—' : 'S/ ' + num(s.valores[i] * 1000))).join(''));
+    ayuda(g, nomMes(a, m) + series.map(s => '\n' + s.nombre + ': ' + (s.valores[i] === null ? '—' : fmt.ayuda(s.valores[i]))).join(''));
   });
 }
 
@@ -997,6 +999,103 @@ function renderEERR() {
     res.forEach(r => conPct(tr, signo * r[k], r.ingresos));
     conPct(tr, signo * suma(res, r => r[k]), ingTotal);
   });
+}
+
+/* ---------- Indicadores de gestion ---------- */
+// Saldo promedio del mes (cierre anterior + cierre actual) / flujo del mes x dias del mes.
+// Dias de inventario y de pago usan el costo de ventas: no se calculan en meses preliminares (sin costo en TSI).
+const gestionMes = (a, m) => st.gestion.find(g => g.anio === a && g.mes === m);
+const diasTxt = v => v === null ? '—' : incognito ? OCULTO : String(Math.round(v) + 0);
+function indicadoresMes(a, m) {
+  const r = resMes(a, m), g = gestionMes(a, m);
+  if (!r) return null;
+  const p = periodoDe(a, m), dias = new Date(a, m, 0).getDate();
+  const gp = gestionMes(...mesAnt(a, m)) || g;
+  const prom = k => g ? (g[k] + gp[k]) / 2 : null;
+  const conCosto = !(p && p.preliminar) && r.costo_ventas > 0;
+  const x = {a, m, dias, r, g, preliminar: !!(p && p.preliminar), conCosto,
+    inv: prom('existencias'), cxc: prom('cxc'), cxp: prom('cxp'),
+    dio: g && conCosto ? prom('existencias') / r.costo_ventas * dias : null,
+    dso: g && r.ingresos > 0 ? prom('cxc') / r.ingresos * dias : null,
+    dpo: g && conCosto ? prom('cxp') / r.costo_ventas * dias : null,
+    mb: r.ingresos ? r.utilidad_bruta / r.ingresos : null, mo: r.ingresos ? r.utilidad_operativa / r.ingresos : null,
+    me: r.ingresos ? r.ebitda / r.ingresos : null, mn: r.ingresos ? r.utilidad_neta / r.ingresos : null};
+  x.cce = x.dio !== null && x.dso !== null && x.dpo !== null ? x.dio + x.dso - x.dpo : null;
+  return x;
+}
+// Acumulado de varios meses: saldo promedio de los meses / flujo acumulado x dias acumulados
+function indicadoresPeriodo(l) {
+  if (!l.length) return null;
+  const tot = (f, sub = l) => suma(sub, f);
+  const cc = l.filter(x => x.conCosto && x.g), cg = l.filter(x => x.g && x.r.ingresos > 0);
+  const ratio = (sub, k, flujo) => {
+    const den = tot(x => x.r[flujo], sub);
+    return sub.length && den > 0 ? tot(x => x[k], sub) / sub.length / den * tot(x => x.dias, sub) : null;
+  };
+  const ing = tot(x => x.r.ingresos), dv = f => ing ? tot(x => x.r[f]) / ing : null;
+  const x = {dio: ratio(cc, 'inv', 'costo_ventas'), dso: ratio(cg, 'cxc', 'ingresos'), dpo: ratio(cc, 'cxp', 'costo_ventas'),
+    mb: dv('utilidad_bruta'), mo: dv('utilidad_operativa'), me: dv('ebitda'), mn: dv('utilidad_neta')};
+  x.cce = x.dio !== null && x.dso !== null && x.dpo !== null ? x.dio + x.dso - x.dpo : null;
+  return x;
+}
+// Variacion en dias contra el mes anterior; "mejor" indica si conviene que suba o baje
+function variacionDias(id, act, ant, mejor) {
+  const d = $('d_' + id);
+  if (act === null || ant === null || act === undefined || ant === undefined) { d.textContent = 'Sin comparación'; d.className = 'kpi-d'; return; }
+  const v = Math.round(act) - Math.round(ant);
+  d.textContent = incognito ? OCULTO : v === 0 ? 'Sin cambio' : (v > 0 ? '▲ +' : '▼ −') + Math.abs(v) + ' días';
+  d.className = 'kpi-d ' + (incognito || v === 0 ? '' : (v > 0) === (mejor === 'sube') ? 'sube' : 'baja');
+}
+function renderGestion() {
+  const a = st.anio, m = st.mes;
+  const x = m ? indicadoresMes(a, m) : null, xp = m ? indicadoresMes(...mesAnt(a, m)) : null;
+  [['dio', 'baja'], ['dso', 'baja'], ['dpo', 'sube'], ['cce', 'baja']].forEach(([k, mejor]) => {
+    $('k_' + k).textContent = x ? diasTxt(x[k]) + (x[k] === null ? '' : ' días') : '—';
+    variacionDias(k, x?.[k] ?? null, xp?.[k] ?? null, mejor);
+  });
+  ['mb', 'mo', 'me', 'mn'].forEach(k => { kpi('g' + k, x?.[k] ?? null, pct); variacion('g' + k, x?.[k] ?? null, xp?.[k] ?? null, true); });
+  $('sg_gestion_k').textContent = m ? nomMes(a, m) + (x && x.preliminar ? ': mes preliminar, sin costo de ventas en TSI; los días de inventario y de pago no se calculan.' : '') : '';
+  const doce = ultimos(a, m || 12, 12).filter(([p, q]) => resMes(p, q));
+  const L = doce.map(([p, q]) => indicadoresMes(p, q));
+  graficoLineas('g_dias', doce, [
+    {nombre: 'Inventario', color: '#2573b4', valores: L.map(z => z.dio)}, {nombre: 'Cobranza', color: '#2bb5c9', valores: L.map(z => z.dso)},
+    {nombre: 'Pago', color: '#9d9d9c', valores: L.map(z => z.dpo)}, {nombre: 'Ciclo de caja', color: '#17507e', valores: L.map(z => z.cce)}
+  ], {eje: v => incognito ? '•••' : String(Math.round(v)), etiqueta: diasTxt, ayuda: v => diasTxt(v) + ' días'});
+  graficoLineas('g_margenes', doce, [
+    {nombre: 'Bruto', color: '#2573b4', valores: L.map(z => z.mb === null ? null : z.mb * 100)}, {nombre: 'Operativo', color: '#2bb5c9', valores: L.map(z => z.mo === null ? null : z.mo * 100)},
+    {nombre: 'EBITDA', color: '#9d9d9c', valores: L.map(z => z.me === null ? null : z.me * 100)}, {nombre: 'Neto', color: '#17507e', valores: L.map(z => z.mn === null ? null : z.mn * 100)}
+  ], {eje: v => incognito ? '•••' : Math.round(v) + '%', etiqueta: v => pct(v / 100), ayuda: v => pct(v / 100)});
+
+  // Tabla del anio
+  const meses = st.resultados.filter(r => r.anio === a).map(r => indicadoresMes(a, r.mes)).filter(Boolean);
+  const t = $('tb_gestion');
+  t.replaceChildren();
+  cabecera(t, ['<Indicador', ...meses.map(z => MESES[z.m - 1] + (z.preliminar ? '*' : '')), 'Año']);
+  const anual = indicadoresPeriodo(meses.filter(z => !z.preliminar));   // el anio solo con meses cerrados
+  const cuerpo = t.createTBody();
+  const titulo = txt => { const tr = cuerpo.insertRow(); tr.className = 'seccion'; celda(tr, txt).colSpan = meses.length + 2; };
+  const fila = (nom, f, fa, clase) => {
+    const tr = cuerpo.insertRow();
+    if (clase) tr.className = clase;
+    celda(tr, nom, clase ? '' : 'normal');
+    meses.forEach(z => celda(tr, f(z)));
+    celda(tr, fa);
+  };
+  const ult = meses.length ? meses[meses.length - 1].g : null;
+  titulo('Saldos al cierre (S/)');
+  [['Existencias', 'existencias'], ['Cuentas por cobrar comerciales', 'cxc'], ['Cuentas por pagar comerciales', 'cxp']].forEach(([nom, k]) =>
+    fila(nom, z => z.g ? num(z.g[k]) : '—', ult ? num(ult[k]) : '—'));
+  titulo('Plazos promedio (días)');
+  fila('Inmovilización de existencias', z => diasTxt(z.dio), diasTxt(anual?.dio ?? null));
+  fila('Cobranza', z => diasTxt(z.dso), diasTxt(anual?.dso ?? null));
+  fila('Pago', z => diasTxt(z.dpo), diasTxt(anual?.dpo ?? null));
+  fila('Ciclo de conversión del efectivo (CCE)', z => diasTxt(z.cce), diasTxt(anual?.cce ?? null), 'subt');
+  titulo('Márgenes sobre ingresos');
+  const pm = v => v === null ? '—' : pct(v);
+  fila('Margen bruto', z => pm(z.mb), pm(anual?.mb ?? null));
+  fila('Margen operativo', z => pm(z.mo), pm(anual?.mo ?? null));
+  fila('Margen EBITDA', z => pm(z.me), pm(anual?.me ?? null));
+  fila('Margen neto', z => pm(z.mn), pm(anual?.mn ?? null), 'subt');
 }
 
 /* ---------- Flujo de caja: saldos de la cuenta 10 ---------- */

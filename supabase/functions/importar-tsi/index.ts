@@ -152,6 +152,37 @@ function agregarSaldos(filas: Fila[]) {
   return out;
 }
 
+// Saldos al cierre de cada mes para los indicadores de gestion
+// existencias: 20-28; por cobrar: 12 sin anticipos (122); por pagar: 42 sin anticipos (422), en positivo
+function rubroGestion(c: string): 'existencias' | 'cxc' | 'cxp' | null {
+  const p = c.slice(0, 2);
+  if (p >= '20' && p <= '28') return 'existencias';
+  if (p === '12' && !c.startsWith('122')) return 'cxc';
+  if (p === '42' && !c.startsWith('422')) return 'cxp';
+  return null;
+}
+function agregarGestion(filas: Fila[]) {
+  const mov = new Map<string, number>(), anios = new Set<number>();
+  for (const r of filas) {
+    const k = rubroGestion(String(r.CUENTA ?? '').trim());
+    if (!k) continue;
+    const anio = Number(r.PERIODO), mes = Number(r.MES);
+    if (!anio) continue;
+    anios.add(anio);
+    const c = `${anio}|${mes}|${k}`;
+    mov.set(c, (mov.get(c) ?? 0) + (Number(r.SALDO01) || 0));
+  }
+  const out = [];
+  for (const anio of [...anios].sort()) {
+    const s = { existencias: 0, cxc: 0, cxp: 0 };
+    for (let mes = 0; mes <= 12; mes++) {
+      for (const k of Object.keys(s) as (keyof typeof s)[]) s[k] += mov.get(`${anio}|${mes}|${k}`) ?? 0;
+      if (mes) out.push({ anio, mes, existencias: r2(s.existencias), cxc: r2(s.cxc), cxp: r2(-s.cxp) });
+    }
+  }
+  return out;
+}
+
 function fechaDe(v: unknown): Date | null {
   if (v === null || v === undefined || v === '') return null;
   if (v instanceof Date) return isNaN(v.getTime()) ? null : v;
@@ -272,7 +303,7 @@ Deno.serve(async (req) => {
     const { filas, formato } = await leerTSI(token, 9004, COL_CONTA);
     if (!filas.length) throw new Error('TSI devolvió el reporte de contabilidad vacío.');
     const { periodos, fecha } = agregar(filas);
-    const datos: Record<string, unknown> = { filas_tsi: filas.length, fecha_datos: fecha, formato, periodos, flujo: agregarFlujo(filas), saldos: agregarSaldos(filas) };
+    const datos: Record<string, unknown> = { filas_tsi: filas.length, fecha_datos: fecha, formato, periodos, flujo: agregarFlujo(filas), saldos: agregarSaldos(filas), gestion: agregarGestion(filas) };
     const meses = periodos.map((p) => ({ anio: p.anio, mes: p.mes }));
     const avisos_tsi: string[] = [];
     // Reportes complementarios: si uno falla se conserva lo ya cargado y se avisa

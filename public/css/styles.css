@@ -206,3 +206,9 @@ table.rec td.txt{max-width:240px;white-space:nowrap;overflow:hidden;text-overflo
 #tb_eerr tbody tr:nth-child(even) td:first-child{background:var(--rowalt)}
 #tb_eerr tr.subt td:first-child{background:var(--tealbg)}
 #tb_eerr td.pct-ing{font-size:12.5px;font-weight:400;color:var(--gray);border-right:1px solid var(--line);padding-right:8px}
+
+/* Indicadores de gestion */
+#t_gestion .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+#t_gestion .kpis+.kpis{margin-top:-4px}
+tr.seccion td{font-weight:700;color:var(--blue);background:#fff;border-bottom:2px solid var(--line);padding-top:12px;text-align:left}
+@media (max-width:900px){#t_gestion .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
