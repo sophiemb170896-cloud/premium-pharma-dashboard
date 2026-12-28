@@ -348,8 +348,9 @@ function llenarSelectores() {
 function llenarMeses() {
   const meses = mesesAnio();
   const sm = $('sel_mes');
-  sm.replaceChildren(...meses.map(m => el('option', {value: m, text: MESES_L[m - 1].charAt(0).toUpperCase() + MESES_L[m - 1].slice(1)})));
-  if (!meses.includes(st.mes)) {
+  sm.replaceChildren(...(meses.length ? [el('option', {value: 0, text: 'Todos'})] : []),
+    ...meses.map(m => el('option', {value: m, text: MESES_L[m - 1].charAt(0).toUpperCase() + MESES_L[m - 1].slice(1)})));
+  if (!(st.mes === 0 && meses.length) && !meses.includes(st.mes)) {
     const firmes = st.periodos.filter(p => p.empresa_id === st.empresaId && p.anio === st.anio && !p.preliminar).map(p => p.mes);
     st.mes = firmes.length ? Math.max(...firmes) : meses[meses.length - 1] ?? null;
   }
@@ -665,12 +666,41 @@ const totCartera = (tipo, a, m) => { const l = carteraMes(tipo, a, m); return l.
 const periodoDe = (a, m) => st.periodos.find(p => p.empresa_id === st.empresaId && p.anio === a && p.mes === m);
 const titulo = t => String(t).toLowerCase().replace(/(^|[\s(\-])\p{L}/gu, c => c.toUpperCase()).replace(/\b(Ml|Ct|Uv)\b/g, c => c.toUpperCase());
 
+// Periodo elegido: un mes (se compara con el mes anterior) o "Todos" = acumulado del anio
+// (se compara con los mismos meses del anio anterior). ult = ultimo mes del periodo.
+function periodoSel() {
+  const a = st.anio, meses = mesesAnio();
+  if (!meses.length) return null;
+  if (st.mes) { const [pa, pm] = mesAnt(a, st.mes); return {a, ms: [st.mes], ult: st.mes, pa, pms: [pm], pult: pm, todos: false}; }
+  const ult = Math.max(...meses);
+  return {a, ms: meses, ult, pa: a - 1, pms: meses, pult: ult, todos: true};
+}
+const CAMPOS_RES = ['ingresos', 'costo_ventas', 'utilidad_bruta', 'gastos_admin', 'gastos_venta', 'utilidad_operativa', 'otros_ingresos_gastos',
+  'utilidad_antes_impuestos', 'impuesto_renta', 'utilidad_neta', 'depreciacion', 'ebitda'];
+function resPer(a, ms) {
+  const l = ms.map(m => resMes(a, m)).filter(Boolean);
+  if (!l.length) return null;
+  return Object.fromEntries(CAMPOS_RES.map(k => [k, suma(l, r => r[k])]));
+}
+function ventasPer(a, ms) { const ok = ms.filter(m => hayVentas(a, m)); return ok.length ? suma(ok, m => totVentas(a, m)) : null; }
+const ventasLista = (a, ms) => st.ventas.filter(v => v.anio === a && ms.includes(v.mes));
+const textoPer = P => P.todos ? 'año ' + P.a + (P.ult < 12 ? ', ene – ' + MESES[P.ult - 1].toLowerCase() : '') : nomMes(P.a, P.ult);
+const prelimDe = P => P.ms.filter(m => (periodoDe(P.a, m) || {}).preliminar);
+function etiquetasComparacion(P) {
+  document.querySelectorAll('#t_resumen .kpi-s, #t_gestion .kpi-s').forEach(s => {
+    if (s.dataset.fijo) return;
+    s.textContent = P && P.todos ? 'vs. mismo periodo ' + P.pa : 'vs. mes anterior';
+  });
+}
+
 function avisoPreliminar() {
   const caja = $('aviso_prelim');
-  const p = st.mes && periodoDe(st.anio, st.mes);
-  const mostrar = ['resumen', 'gestion', 'cxc', 'cxp'].includes(st.tab) && p && p.preliminar;
+  const P = periodoSel();
+  const pre = P ? prelimDe(P) : [];
+  const mostrar = ['resumen', 'gestion', 'cxc', 'cxp'].includes(st.tab) && pre.length > 0;
   caja.hidden = !mostrar;
-  if (mostrar) caja.textContent = nomMes(st.anio, st.mes) + ' tiene cifras preliminares: en TSI todavía no está registrado el asiento de costo de ventas del mes, por eso la utilidad puede verse más alta de lo real.';
+  if (mostrar) caja.textContent = pre.map(m => nomMes(P.a, m)).join(', ') + (pre.length > 1 ? ' tienen' : ' tiene') +
+    ' cifras preliminares: en TSI todavía no está registrado el asiento de costo de ventas del mes, por eso la utilidad puede verse más alta de lo real.';
 }
 
 // Variacion contra el mes anterior: % o puntos porcentuales
@@ -860,22 +890,26 @@ function tablaAntiguedad(id, tipo, a, m) {
 
 /* ---------- Resumen financiero ---------- */
 function renderResumen() {
-  const a = st.anio, m = st.mes;
-  if (!m) { $('rp_lista').replaceChildren(el('li', {class: 'alerta', text: 'No hay periodos para el año elegido.'})); return; }
-  const [pa, pm] = mesAnt(a, m);
-  const r = resMes(a, m), rp = resMes(pa, pm);
-  const v = totVentas(a, m), vp = totVentas(pa, pm);
+  const P = periodoSel();
+  etiquetasComparacion(P);
+  if (!P) { $('rp_lista').replaceChildren(el('li', {class: 'alerta', text: 'No hay periodos para el año elegido.'})); return; }
+  // m = ultimo mes del periodo (saldos al cierre); pa/pm = periodo de comparacion
+  const a = P.a, m = P.ult, pa = P.pa, pm = P.pult;
+  const r = resPer(a, P.ms), rp = resPer(pa, P.pms);
+  const v = ventasPer(a, P.ms), vp = ventasPer(pa, P.pms);
   const f = flujoMes(a, m), fp = flujoMes(pa, pm);
   const cxc = totCartera('cobrar', a, m), cxcp = totCartera('cobrar', pa, pm);
   const cxp = totCartera('pagar', a, m), cxpp = totCartera('pagar', pa, pm);
+  const vsTxt = P.todos ? 'vs. el mismo periodo de ' + pa : 'vs. el mes anterior';
+  const fmtK = P.todos ? soles : soles2;   // el acumulado va sin centimos para que quepa en la tarjeta
   const mn = x => x && x.ingresos ? x.utilidad_neta / x.ingresos : null;
 
-  kpi('ventas', v); const dv = variacion('ventas', v, vp);
-  kpi('ub', r?.utilidad_bruta); variacion('ub', r?.utilidad_bruta, rp?.utilidad_bruta);
-  kpi('ebitda', r?.ebitda); const de = variacion('ebitda', r?.ebitda, rp?.ebitda);
-  kpi('flujo', f?.saldo_final); variacion('flujo', f?.saldo_final, fp?.saldo_final);
-  kpi('cxc', cxc); variacion('cxc', cxc, cxcp);
-  kpi('cxp', cxp); variacion('cxp', cxp, cxpp);
+  kpi('ventas', v, fmtK); const dv = variacion('ventas', v, vp);
+  kpi('ub', r?.utilidad_bruta, fmtK); variacion('ub', r?.utilidad_bruta, rp?.utilidad_bruta);
+  kpi('ebitda', r?.ebitda, fmtK); const de = variacion('ebitda', r?.ebitda, rp?.ebitda);
+  kpi('flujo', f?.saldo_final, fmtK); variacion('flujo', f?.saldo_final, fp?.saldo_final);
+  kpi('cxc', cxc, fmtK); variacion('cxc', cxc, cxcp);
+  kpi('cxp', cxp, fmtK); variacion('cxp', cxp, cxpp);
   kpi('mn', mn(r), x => pct(x)); variacion('mn', mn(r), mn(rp), true);
 
   // Ingresos vs gastos: ultimos 12 meses
@@ -896,11 +930,11 @@ function renderResumen() {
   $('sg_prod').textContent = 'Acumulado ' + (m === 1 ? 'enero' : 'Ene – ' + MESES[m - 1]) + ' ' + a + ' (S/ miles)';
   graficoBarrasH('g_prod', prods);
 
-  // Tipo de cliente del mes
+  // Tipo de cliente del periodo
   const cli = new Map();
-  ventasMes(a, m).forEach(x => cli.set(x.tipo_cliente, (cli.get(x.tipo_cliente) || 0) + x.venta));
+  ventasLista(a, P.ms).forEach(x => cli.set(x.tipo_cliente, (cli.get(x.tipo_cliente) || 0) + x.venta));
   const clientes = [...cli].map(([nombre, valor]) => ({nombre, valor})).filter(x => x.valor > 0).sort((p, q) => q.valor - p.valor);
-  $('sg_cli').textContent = '% de ventas netas (' + nomMes(a, m) + ')';
+  $('sg_cli').textContent = '% de ventas netas (' + textoPer(P) + ')';
   graficoDona('g_cli', clientes, v !== null ? miles(v) + ' mil' : '—', 'Ventas Netas');
 
   graficoSaldos('g_flujo', ultimos(a, m, 12));
@@ -908,14 +942,14 @@ function renderResumen() {
   tablaAntiguedad('tb_aging', 'cobrar', a, m);
 
   // Resumen del periodo
-  $('rp_mes').textContent = '(' + nomMes(a, m) + ')';
+  $('rp_mes').textContent = '(' + textoPer(P) + ')';
   const li = [];
   if (v !== null) {
-    let t = 'Las ventas netas ' + (dv === null ? 'fueron de ' + soles(v) + '.' : (dv >= 0 ? 'crecieron ' : 'cayeron ') + Math.abs(dv).toFixed(1) + '% vs. el mes anterior, a ' + soles(v) + '.');
+    let t = 'Las ventas netas ' + (dv === null ? 'fueron de ' + soles(v) + '.' : (dv >= 0 ? 'crecieron ' : 'cayeron ') + Math.abs(dv).toFixed(1) + '% ' + vsTxt + ', a ' + soles(v) + '.');
     const prev = new Map();
-    ventasMes(pa, pm).forEach(x => prev.set(x.producto, (prev.get(x.producto) || 0) + x.venta));
+    ventasLista(pa, P.pms).forEach(x => prev.set(x.producto, (prev.get(x.producto) || 0) + x.venta));
     const act = new Map();
-    ventasMes(a, m).forEach(x => act.set(x.producto, (act.get(x.producto) || 0) + x.venta));
+    ventasLista(a, P.ms).forEach(x => act.set(x.producto, (act.get(x.producto) || 0) + x.venta));
     const mov = [...new Set([...act.keys(), ...prev.keys()])].map(p => ({p, d: (act.get(p) || 0) - (prev.get(p) || 0), ant: prev.get(p) || 0}))
       .filter(x => dv === null ? false : (dv >= 0 ? x.d > 0 : x.d < 0)).sort((x, y) => Math.abs(y.d) - Math.abs(x.d)).slice(0, 2);
     if (mov.length) t += ' ' + (dv >= 0 ? 'Impulsadas' : 'Explicado principalmente') + ' por ' + mov.map(x => titulo(x.p) +
@@ -924,13 +958,18 @@ function renderResumen() {
   }
   if (r) li.push(['El EBITDA ' + (de === null ? 'fue de ' + soles(r.ebitda) : (de >= 0 ? 'aumentó ' : 'disminuyó ') + Math.abs(de).toFixed(1) + '%, a ' + soles(r.ebitda)) +
     ', con un margen de ' + (r.ingresos ? pct(r.ebitda / r.ingresos) : '—') + (rp && rp.ingresos ? ' (' + ((r.ebitda / r.ingresos - rp.ebitda / rp.ingresos) >= 0 ? '+' : '−') + Math.abs((r.ebitda / r.ingresos - rp.ebitda / rp.ingresos) * 100).toFixed(1) + ' p.p.)' : '') + '.']);
-  if (f) li.push(['Caja y bancos cerró en ' + soles(f.saldo_final) + ', ' + soles(Math.abs(f.neto)) + (f.neto >= 0 ? ' más' : ' menos') + ' que el mes anterior.']);
+  if (f) {
+    const ini = P.todos ? flujoMes(a, Math.min(...P.ms)) : null;
+    const delta = P.todos ? (ini ? f.saldo_final - ini.saldo_inicial : null) : f.neto;
+    li.push(['Caja y bancos cerró ' + (P.todos ? nomMes(a, m) + ' ' : '') + 'en ' + soles(f.saldo_final) +
+      (delta === null ? '.' : ', ' + soles(Math.abs(delta)) + (delta >= 0 ? ' más' : ' menos') + (P.todos ? ' que al inicio del año.' : ' que el mes anterior.'))]);
+  }
   if (cxc) {
     const venc = suma(carteraMes('cobrar', a, m).filter(c => c.rango >= 2), c => c.importe);
-    if (venc > 0) li.push(['El ' + pct(venc / cxc) + ' de las cuentas por cobrar (' + soles(venc) + ') tiene más de 30 días de vencido.', venc / cxc > 0.2 ? 'alerta' : '']);
+    if (venc > 0) li.push(['Al cierre de ' + nomMes(a, m) + ', el ' + pct(venc / cxc) + ' de las cuentas por cobrar (' + soles(venc) + ') tiene más de 30 días de vencido.', venc / cxc > 0.2 ? 'alerta' : '']);
   }
-  const p = periodoDe(a, m);
-  if (p && p.preliminar) li.push(['Mes con cifras preliminares: falta el asiento de costo de ventas en TSI.', 'alerta']);
+  const pre = prelimDe(P);
+  if (pre.length) li.push([(P.todos ? pre.map(x => nomMes(a, x)).join(', ') + ': cifras' : 'Mes con cifras') + ' preliminares, falta el asiento de costo de ventas en TSI.', 'alerta']);
   $('rp_lista').replaceChildren(...li.map(([t, c]) => el('li', {class: c || '', text: ocultarTexto(t)})));
 }
 
@@ -1047,14 +1086,21 @@ function variacionDias(id, act, ant, mejor) {
   d.className = 'kpi-d ' + (incognito || v === 0 ? '' : (v > 0) === (mejor === 'sube') ? 'sube' : 'baja');
 }
 function renderGestion() {
-  const a = st.anio, m = st.mes;
-  const x = m ? indicadoresMes(a, m) : null, xp = m ? indicadoresMes(...mesAnt(a, m)) : null;
+  const P = periodoSel();
+  etiquetasComparacion(P);
+  const a = st.anio, m = P ? P.ult : null;
+  let x = null, xp = null;
+  if (P && P.todos) {   // acumulado del anio, solo meses cerrados, vs. los mismos meses del anio anterior
+    const cerrados = P.ms.filter(mm => !(periodoDe(a, mm) || {}).preliminar);
+    const lista = yr => cerrados.map(mm => indicadoresMes(yr, mm)).filter(Boolean);
+    x = indicadoresPeriodo(lista(a)); xp = indicadoresPeriodo(lista(a - 1));
+  } else if (m) { x = indicadoresMes(a, m); xp = indicadoresMes(...mesAnt(a, m)); }
   [['dio', 'baja'], ['dso', 'baja'], ['dpo', 'sube'], ['cce', 'baja']].forEach(([k, mejor]) => {
     $('k_' + k).textContent = x ? diasTxt(x[k]) + (x[k] === null ? '' : ' días') : '—';
     variacionDias(k, x?.[k] ?? null, xp?.[k] ?? null, mejor);
   });
   ['mb', 'mo', 'me', 'mn'].forEach(k => { kpi('g' + k, x?.[k] ?? null, pct); variacion('g' + k, x?.[k] ?? null, xp?.[k] ?? null, true); });
-  $('sg_gestion_k').textContent = m ? nomMes(a, m) + (x && x.preliminar ? ': mes preliminar, sin costo de ventas en TSI; los días de inventario y de pago no se calculan.' : '') : '';
+  $('sg_gestion_k').textContent = P && P.todos ? 'Año ' + a + ' acumulado, solo meses cerrados (sin preliminares)' : m ? nomMes(a, m) + (x && x.preliminar ?': mes preliminar, sin costo de ventas en TSI; los días de inventario y de pago no se calculan.' : '') : '';
   const doce = ultimos(a, m || 12, 12).filter(([p, q]) => resMes(p, q));
   const L = doce.map(([p, q]) => indicadoresMes(p, q));
   graficoLineas('g_dias', doce, [
@@ -1129,7 +1175,8 @@ function renderFlujo() {
 /* ---------- Cuentas por cobrar / pagar ---------- */
 function renderCartera(vista) {
   const tipo = vista === 'cxc' ? 'cobrar' : 'pagar';
-  const a = st.anio, m = st.mes;
+  const P = periodoSel();
+  const a = st.anio, m = P ? P.ult : null;   // con "Todos": antigüedad al cierre del último mes del año
   $('sg_' + vista).textContent = m ? 'Al cierre de ' + nomMes(a, m) : '';
   tablaAntiguedad('tb_' + vista + '_aging', tipo, a, m);
   const meses = [...new Set(st.cartera.filter(c => c.tipo === tipo && c.anio === a).map(c => c.mes))].sort((x, y) => x - y);
